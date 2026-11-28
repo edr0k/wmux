@@ -54,6 +54,22 @@
   white-space: nowrap;
 }
 
+.sidebar__project-add {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: calc(13px * var(--sidebar-text-scale, 1));
+  line-height: 1;
+  opacity: 0;
+}
+
+.sidebar__project-header:hover .sidebar__project-add,
+.sidebar__project-add:focus-visible {
+  opacity: 1;
+}
+
 .sidebar__project-count {
   opacity: 0.6;
   font-weight: 400;

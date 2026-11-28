@@ -36,7 +36,8 @@ interface SidebarProps {
   onWidthChange: (newWidth: number) => void;
   onSelect: (id: WorkspaceId) => void;
   onClose: (id: WorkspaceId) => void;
-  onCreate: () => void;
+  /** With a project, the new workspace joins it (and starts in its first workspace's folder). */
+  onCreate: (opts?: { project?: string; cwd?: string }) => void;
   /** A workspace from one saved layout, picked in the `+` caret menu. */
   onCreateFromLayout: (layoutId: string) => void;
   /** Open Settings on the Workspace tab, where saved layouts are managed. */
@@ -159,6 +160,14 @@ export default function Sidebar({
   );
 
   // ── Drag-and-drop ────────────────────────────────────────────────────────
+  // Dropping a row into another section moves it into that section's project.
+  const adoptProjectOf = useCallback((draggedWsId: WorkspaceId, targetWsId: WorkspaceId) => {
+    const dragged = workspaces.find((w) => w.id === draggedWsId);
+    const target = workspaces.find((w) => w.id === targetWsId);
+    if (!dragged || !target || projectOf(dragged) === projectOf(target)) return;
+    onUpdateMetadata(draggedWsId, { project: projectOf(target) ?? undefined });
+  }, [workspaces, onUpdateMetadata]);
+
   const handleDragStart = useCallback((e: React.DragEvent, id: WorkspaceId) => {
     setDraggedId(id);
     e.dataTransfer.effectAllowed = 'move';
@@ -188,12 +197,13 @@ export default function Sidebar({
       if (draggedId) {
         const reordered = reorderByDrop(workspaces.map((w) => w.id), draggedId, targetId, edge);
         if (reordered) onReorder(reordered);
+        adoptProjectOf(draggedId, targetId);
       }
 
       setDraggedId(null);
       setDropTarget(null);
     },
-    [draggedId, dropTarget, workspaces, onReorder],
+    [draggedId, dropTarget, workspaces, onReorder, adoptProjectOf],
   );
 
   const handleDragEnd = useCallback(() => {
@@ -233,10 +243,11 @@ export default function Sidebar({
     if (draggedId && target) {
       const reordered = reorderByDrop(workspaces.map((w) => w.id), draggedId, target.id, target.edge);
       if (reordered) onReorder(reordered);
+      adoptProjectOf(draggedId, target.id);
     }
     setDraggedId(null);
     setDropTarget(null);
-  }, [draggedId, listDropTarget, workspaces, onReorder]);
+  }, [draggedId, listDropTarget, workspaces, onReorder, adoptProjectOf]);
 
   // Leaving the list entirely retires the marker; without this it lingers on
   // the last row hovered while the pointer is somewhere else.
@@ -392,6 +403,13 @@ export default function Sidebar({
                   collapsed={collapsed}
                   onToggle={() => toggleProject(group.project)}
                   onRename={(to) => group.project !== null && handleRenameProject(group.project, to)}
+                  onCreateHere={() => {
+                    if (group.project === null) return;
+                    // Expand so the new workspace is visible, then open it in the project's folder.
+                    if (collapsed) toggleProject(group.project);
+                    onCreate({ project: group.project, cwd: group.workspaces[0]?.cwd });
+                  }}
+                  onUngroup={() => group.workspaces.forEach((w) => onUpdateMetadata(w.id, { project: undefined }))}
                 />
               )}
               {/* A collapsed section still shows the active workspace, so selecting never hides it. */}

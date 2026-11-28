@@ -132,6 +132,9 @@ export const pt: Translation = {
   'ctx.removeFromProject': 'Remover do projeto',
   'sidebar.ungrouped': 'Sem projeto',
   'sidebar.renameProject': 'Clique duas vezes para renomear o projeto',
+  'sidebar.renameProjectAction': 'Renomear projeto…',
+  'sidebar.newWorkspaceInProject': 'Novo workspace no projeto',
+  'sidebar.ungroupProject': 'Desagrupar (mantém os workspaces)',
   // Barra de ferramentas do painel markdown (issue #116)
   'markdown.preview': 'Pré-visualização',
   'markdown.source': 'Fonte',

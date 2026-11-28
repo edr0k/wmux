@@ -1499,10 +1499,12 @@ export default function App() {
     setSidebarWidth(newWidth);
   }, []);
 
-  const handleCreateWorkspace = useCallback(() => {
+  const handleCreateWorkspace = useCallback((opts?: { project?: string; cwd?: string }) => {
     // No splitTree: createWorkspace resolves the one shared answer (#212). No
     // title either: it names the workspace after the tabs it opens with.
-    const newId = createWorkspace(undefined, t);
+    // Callers may pass a click event; only a real { project } object counts.
+    const project = opts && typeof opts === 'object' && typeof opts.project === 'string' ? opts.project : undefined;
+    const newId = createWorkspace(project ? { project, cwd: opts?.cwd } : undefined, t);
     selectWorkspace(newId);
   }, [createWorkspace, selectWorkspace, t]);
 

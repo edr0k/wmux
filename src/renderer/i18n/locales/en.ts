@@ -212,6 +212,9 @@ export const en = {
   'ctx.removeFromProject': 'Remove from Project',
   'sidebar.ungrouped': 'No project',
   'sidebar.renameProject': 'Double-click to rename project',
+  'sidebar.renameProjectAction': 'Rename Project…',
+  'sidebar.newWorkspaceInProject': 'New Workspace in Project',
+  'sidebar.ungroupProject': 'Ungroup (keep workspaces)',
   // Markdown pane toolbar (issue #116)
   'markdown.preview': 'Preview',
   'markdown.source': 'Source',
