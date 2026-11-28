@@ -76,8 +76,7 @@ import { applyLockToWindow, getAppLock, LOCKED_PIPE_MESSAGE, refusedWhileLocked 
 import {
   pruneDeadClaudeSessions,
   listKnownTranscriptIds,
-  applyTranscriptCwds,
-  findTranscriptCwd,
+  moveWorkspacesToTranscriptCwds,
 } from './claude-resume';
 import { pruneDeadQwenSessions, listKnownQwenSessionIds } from './qwen-resume';
 import { pruneDeadOmpSessions } from './omp-resume';
@@ -1470,11 +1469,9 @@ function pruneRestoredClaudeSessions(windows: SavedWindow[]): void {
       const result = pruneDeadClaudeSessions(ws.splitTree, known);
       ws.splitTree = result.tree;
       dropped += result.dropped;
-      // Fork: resume in the conversation's own folder, not the shell's.
-      const moved = applyTranscriptCwds(ws.splitTree, (id) => findTranscriptCwd(id), (dir) => fs.existsSync(dir));
-      ws.splitTree = moved.tree;
-      if (moved.firstCwd) ws.cwd = moved.firstCwd;
     }
+    // Fork: resume in the conversation's own folder, not the shell's.
+    moveWorkspacesToTranscriptCwds(state.workspaces);
   }
   if (dropped > 0) {
     console.log(`[claude-resume] dropped ${dropped} session id(s) with no transcript`);

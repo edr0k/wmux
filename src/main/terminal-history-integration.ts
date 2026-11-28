@@ -4,6 +4,7 @@ import type { HistoryResult, TerminalHistoryBinding, TerminalHistoryState,
 import type { TerminalHistoryStore } from './terminal-history';
 import { saveSession, loadNamedSession, sessionBackupFingerprint, type AutoSessionBackup, type SessionData } from './session-persistence';
 import type { TerminalHistoryHandoff } from './terminal-history-handoff';
+import { moveWorkspacesToTranscriptCwds } from './claude-resume';
 import { sessionWindows, terminalSurfaceIds, withoutTerminalHistory, toRestorePayload,
   type SessionWindowRegistry, type SessionWindowState } from './session-windows';
 
@@ -186,7 +187,10 @@ export class TerminalHistoryIntegration {
     this.fallbackClaims.add(id);
     const state = this.store.getState();
     const handoff = state.enabled ? this.options.handoff?.read(state.generation) : null;
-    if (slot || !handoff || name !== handoff.backup.name || sessionBackupFingerprint(session) !== handoff.backup.fingerprint) {
+    const plainNamed = !!slot || !handoff || name !== handoff.backup.name || sessionBackupFingerprint(session) !== handoff.backup.fingerprint;
+    // Fork: after the fingerprint check, which must see the session as saved.
+    moveWorkspacesToTranscriptCwds(session.workspaces);
+    if (plainNamed) {
       this.selectNamed(owner, session);
       return session;
     }

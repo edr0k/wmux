@@ -292,3 +292,16 @@ export function applyTranscriptCwds<T>(
   });
   return { tree: next, firstCwd };
 }
+
+/**
+ * Apply `applyTranscriptCwds` to every workspace of a restore, in place. Called
+ * on BOTH restore paths: the auto-session and the named "Auto-backup" the
+ * renderer falls back to after a version change.
+ */
+export function moveWorkspacesToTranscriptCwds(workspaces: Array<{ splitTree?: unknown; cwd?: string }> | undefined): void {
+  for (const ws of workspaces ?? []) {
+    const moved = applyTranscriptCwds(ws.splitTree, (id) => findTranscriptCwd(id), (dir) => fs.existsSync(dir));
+    ws.splitTree = moved.tree;
+    if (moved.firstCwd) ws.cwd = moved.firstCwd;
+  }
+}
