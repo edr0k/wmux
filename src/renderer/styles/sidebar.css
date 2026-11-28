@@ -24,6 +24,51 @@
   gap: 4px;
 }
 
+.sidebar__project-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px 2px;
+  font-size: calc(11px * var(--sidebar-text-scale, 1));
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+}
+
+.sidebar__project-header:hover {
+  color: var(--ui-text-secondary);
+}
+
+.sidebar__project-chevron {
+  width: 10px;
+  flex-shrink: 0;
+}
+
+.sidebar__project-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__project-count {
+  opacity: 0.6;
+  font-weight: 400;
+}
+
+.sidebar__project-unread {
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgb(var(--ui-accent-rgb));
+  color: #fff;
+  text-align: center;
+  font-weight: 600;
+}
+
 .sidebar__footer {
   flex-shrink: 0;
   padding: 8px;

@@ -525,6 +525,7 @@ export interface WorkspaceInfo {
    */
   titleIsDefault?: boolean;
   customColor?: string;
+  project?: string;
   /**
    * A pill set from outside via `wmux set-indicator`. In memory only: whoever
    * sets it sets it again on every launch, so a saved copy could only go stale.
@@ -715,6 +716,7 @@ export interface SavedSession {
     title: string;
     titleIsDefault?: boolean;
     customColor?: string;
+    project?: string;
     shell: string;
     cwd: string;
     // The POSIX/WSL directory, kept apart from `cwd` because a pwsh pane's

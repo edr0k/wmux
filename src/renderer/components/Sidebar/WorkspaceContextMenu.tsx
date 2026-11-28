@@ -24,6 +24,9 @@ interface WorkspaceContextMenuProps {
   onCloseOthers: (id: WorkspaceId) => void;
   onMarkRead: (id: WorkspaceId) => void;
   onMarkUnread: (id: WorkspaceId) => void;
+  /** Existing project names, for the Project submenu. */
+  projects: string[];
+  onSetProject: (id: WorkspaceId, project: string | null) => void;
 }
 
 const COLOR_PRESETS: Array<{ labelKey: TranslationKey; fallback: string; value: string }> = [
@@ -63,6 +66,8 @@ export default function WorkspaceContextMenu({
   onCloseOthers,
   onMarkRead,
   onMarkUnread,
+  projects,
+  onSetProject,
 }: WorkspaceContextMenuProps) {
   const t = useT();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -74,7 +79,16 @@ export default function WorkspaceContextMenu({
   const renameStartRef = useRef(workspaceLabel);
   const [showColorSubmenu, setShowColorSubmenu] = useState(false);
   const [showStatusSubmenu, setShowStatusSubmenu] = useState(false);
+  const [showProjectSubmenu, setShowProjectSubmenu] = useState(false);
+  const [newProject, setNewProject] = useState<string | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
+  const currentProject = workspace.project?.trim() || null;
+
+  const submitNewProject = () => {
+    const name = newProject?.trim();
+    if (name) onSetProject(workspaceId, name);
+    onClose();
+  };
 
   // Close on outside click or Escape
   useEffect(() => {
@@ -242,6 +256,52 @@ export default function WorkspaceContextMenu({
             {statusChoice(t('ctx.statusAuto'), null)}
             {statusChoice(t('ctx.statusRunning'), 'running')}
             {statusChoice(t('ctx.statusIdle'), 'idle')}
+          </div>
+        )}
+      </div>
+
+      {/* Project submenu — groups the workspace under a sidebar section */}
+      <div
+        className="ctx-menu__item ctx-menu__item--has-sub"
+        onMouseEnter={() => setShowProjectSubmenu(true)}
+        onMouseLeave={() => { if (newProject === null) setShowProjectSubmenu(false); }}
+        role="menuitem"
+        aria-haspopup="true"
+      >
+        {t('ctx.project')} ▶
+        {showProjectSubmenu && (
+          <div className="ctx-menu__submenu">
+            {projects.map((p) => (
+              <div
+                key={p}
+                className="ctx-menu__item"
+                onClick={() => { onSetProject(workspaceId, p); onClose(); }}
+                role="menuitemradio"
+                aria-checked={p === currentProject}
+              >
+                {p === currentProject ? '● ' : '○ '}{p}
+              </div>
+            ))}
+            {newProject === null ? (
+              <div className="ctx-menu__item" onClick={() => setNewProject('')} role="menuitem">
+                {t('ctx.newProject')}
+              </div>
+            ) : (
+              <div className="ctx-menu__rename-row">
+                <input
+                  autoFocus
+                  className="ctx-menu__rename-input"
+                  value={newProject}
+                  onChange={(e) => setNewProject(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') submitNewProject();
+                    if (e.key === 'Escape') onClose();
+                  }}
+                  onBlur={submitNewProject}
+                />
+              </div>
+            )}
+            {currentProject !== null && item(t('ctx.removeFromProject'), () => onSetProject(workspaceId, null))}
           </div>
         )}
       </div>

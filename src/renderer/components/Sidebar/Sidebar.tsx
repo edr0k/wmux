@@ -9,6 +9,8 @@ import NewWorkspaceButton from './NewWorkspaceButton';
 import NewWorktreeModal from './NewWorktreeModal';
 import OrchestrationPanel from './OrchestrationPanel';
 import AgentRosterBanner from './AgentRosterBanner';
+import ProjectHeader from './ProjectHeader';
+import { groupWorkspacesByProject, projectNames, projectOf } from './project-groups';
 import type { AgentRosterEntry } from '../../store/agent-rollup';
 import { DropEdge, edgeForListPointer, edgeForPointer, reorderByDrop } from './reorder';
 import { keepPaneFocus } from './keep-pane-focus';
@@ -89,6 +91,37 @@ export default function Sidebar({
   const [sessionMenuMode, setSessionMenuMode] = useState<'load' | 'save' | null>(null);
   const [showWorktreeModal, setShowWorktreeModal] = useState(false);
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  const collapsedProjects = useStore((s) => s.sidebarPrefs.collapsedProjects) ?? [];
+  const groups = groupWorkspacesByProject(workspaces);
+  // No project anywhere: no headers, the sidebar looks exactly as before.
+  const showHeaders = groups.some((g) => g.project !== null);
+  const sectionKey = (project: string | null) => project ?? '';
+
+  const toggleProject = useCallback((project: string | null) => {
+    const key = sectionKey(project);
+    const current = useStore.getState().sidebarPrefs.collapsedProjects ?? [];
+    useStore.getState().setSidebarPrefs({
+      collapsedProjects: current.includes(key) ? current.filter((p) => p !== key) : [...current, key],
+    });
+  }, []);
+
+  const handleSetProject = useCallback(
+    (id: WorkspaceId, project: string | null) => {
+      onUpdateMetadata(id, { project: project ?? undefined });
+    },
+    [onUpdateMetadata],
+  );
+
+  const handleRenameProject = useCallback(
+    (from: string, to: string) => {
+      workspaces.filter((w) => projectOf(w) === from).forEach((w) => onUpdateMetadata(w.id, { project: to }));
+      const current = useStore.getState().sidebarPrefs.collapsedProjects ?? [];
+      if (current.includes(from)) {
+        useStore.getState().setSidebarPrefs({ collapsedProjects: current.map((p) => (p === from ? to : p)) });
+      }
+    },
+    [workspaces, onUpdateMetadata],
+  );
 
   // ── Orchestration IPC subscription ──────────────────────────────────────
   // Main process pushes wmux-orchestrator state.json updates; we mirror them
@@ -347,7 +380,22 @@ export default function Sidebar({
           if (e.button === 0 && e.target === e.currentTarget && !draggedId) onCreate();
         }}
       >
-        {workspaces.map((ws) => (
+        {groups.map((group) => {
+          const collapsed = showHeaders && collapsedProjects.includes(sectionKey(group.project));
+          return (
+            <React.Fragment key={`project:${sectionKey(group.project)}`}>
+              {showHeaders && (
+                <ProjectHeader
+                  project={group.project}
+                  count={group.workspaces.length}
+                  unread={group.workspaces.reduce((n, w) => n + (w.unreadCount || 0), 0)}
+                  collapsed={collapsed}
+                  onToggle={() => toggleProject(group.project)}
+                  onRename={(to) => group.project !== null && handleRenameProject(group.project, to)}
+                />
+              )}
+              {/* A collapsed section still shows the active workspace, so selecting never hides it. */}
+              {group.workspaces.filter((ws) => !collapsed || ws.id === activeWorkspaceId).map((ws) => (
           <WorkspaceRow
             key={ws.id}
             workspace={ws}
@@ -367,7 +415,10 @@ export default function Sidebar({
             agentStates={agentStates}
             onFocusAgentPane={(paneId) => onFocusAgentPane?.(ws.id, paneId)}
           />
-        ))}
+              ))}
+            </React.Fragment>
+          );
+        })}
       </div>
 
       <div className="sidebar__footer">
@@ -433,6 +484,8 @@ export default function Sidebar({
           onCloseOthers={(id) => { handleCloseOthers(id); closeContextMenu(); }}
           onMarkRead={handleMarkRead}
           onMarkUnread={handleMarkUnread}
+          projects={projectNames(workspaces)}
+          onSetProject={handleSetProject}
         />
       )}
 

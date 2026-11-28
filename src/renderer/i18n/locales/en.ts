@@ -207,6 +207,11 @@ export const en = {
   'ctx.statusAuto': 'Auto (detected)',
   'ctx.statusRunning': 'Pin as Running',
   'ctx.statusIdle': 'Pin as Idle',
+  'ctx.project': 'Project',
+  'ctx.newProject': 'New Project…',
+  'ctx.removeFromProject': 'Remove from Project',
+  'sidebar.ungrouped': 'No project',
+  'sidebar.renameProject': 'Double-click to rename project',
   // Markdown pane toolbar (issue #116)
   'markdown.preview': 'Preview',
   'markdown.source': 'Source',

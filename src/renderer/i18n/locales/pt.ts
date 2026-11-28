@@ -127,6 +127,11 @@ export const pt: Translation = {
   'ctx.statusAuto': 'Automático (detectado)',
   'ctx.statusRunning': 'Fixar como "Em execução"',
   'ctx.statusIdle': 'Fixar como "Ocioso"',
+  'ctx.project': 'Projeto',
+  'ctx.newProject': 'Novo projeto…',
+  'ctx.removeFromProject': 'Remover do projeto',
+  'sidebar.ungrouped': 'Sem projeto',
+  'sidebar.renameProject': 'Clique duas vezes para renomear o projeto',
   // Barra de ferramentas do painel markdown (issue #116)
   'markdown.preview': 'Pré-visualização',
   'markdown.source': 'Fonte',
