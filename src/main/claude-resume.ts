@@ -224,3 +224,71 @@ export function pruneDeadClaudeSessions<T>(
   });
   return { tree: next, dropped };
 }
+
+// ─── Transcript cwd (fork) ───────────────────────────────────────────────────
+//
+// A pane saves the SHELL's folder, which is not always where Claude runs: open
+// a terminal in ~, resume a conversation that belongs to G:\project, and the
+// restore re-runs `claude --resume` in ~ — Claude then files the resumed
+// session under the wrong project and asks to trust the home folder. The
+// transcript itself records the conversation's `cwd`, so that wins on restore.
+
+const TRANSCRIPT_HEAD_BYTES = 64 * 1024;
+
+/** The first `"cwd"` in a transcript's head, or null. Reads at most 64 KB. */
+export function readTranscriptCwd(file: string): string | null {
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(TRANSCRIPT_HEAD_BYTES);
+    const n = fs.readSync(fd, buf, 0, buf.length, 0);
+    const m = /"cwd":("(?:[^"\\]|\\.)*")/.exec(buf.toString('utf8', 0, n));
+    if (!m) return null;
+    const cwd: unknown = JSON.parse(m[1]);
+    return typeof cwd === 'string' && cwd.trim() !== '' ? cwd : null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+}
+
+/** Where a session's transcript says it ran, or null if unknown. */
+export function findTranscriptCwd(sessionId: string, home = os.homedir()): string | null {
+  if (!isValidClaudeSessionId(sessionId)) return null;
+  const root = path.join(home, '.claude', 'projects');
+  let projects: fs.Dirent[];
+  try {
+    projects = fs.readdirSync(root, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+  for (const project of projects) {
+    if (!project.isDirectory()) continue;
+    const file = path.join(root, project.name, `${sessionId}.jsonl`);
+    if (fs.existsSync(file)) return readTranscriptCwd(file);
+  }
+  return null;
+}
+
+/**
+ * Point every resumable Claude pane at its conversation's folder. Pure: the
+ * lookups are injected. WSL panes are skipped (their transcript and paths live
+ * in the distro), and a folder that no longer exists keeps the saved cwd.
+ */
+export function applyTranscriptCwds<T>(
+  tree: T,
+  resolve: (sessionId: string) => string | null,
+  exists: (dir: string) => boolean,
+): { tree: T; firstCwd: string | null } {
+  let firstCwd: string | null = null;
+  const next = mapSurfaces(tree, (s) => {
+    if (s.type !== 'terminal' || s.claudeSessionHost === 'wsl' || !isValidClaudeSessionId(s.claudeSessionId)) return s;
+    const cwd = resolve(s.claudeSessionId);
+    if (!cwd || !exists(cwd)) return s;
+    firstCwd ??= cwd;
+    if (s.cwd === cwd && s.currentCwd === cwd) return s;
+    return { ...s, cwd, currentCwd: cwd };
+  });
+  return { tree: next, firstCwd };
+}
