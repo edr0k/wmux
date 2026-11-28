@@ -464,6 +464,8 @@ export interface SidebarPrefs {
   fullWidthTitles: boolean;
   /** Project sections folded shut in the sidebar, by project name. */
   collapsedProjects: string[];
+  /** Saved projects, in sidebar order; kept even with no workspace in them. */
+  projects: string[];
 }
 
 export const SIDEBAR_TEXT_SCALE_MIN = 90;
@@ -493,6 +495,7 @@ export const DEFAULT_SIDEBAR_PREFS: SidebarPrefs = {
   wrapTitles: false,
   fullWidthTitles: false,
   collapsedProjects: [],
+  projects: [],
 };
 
 // ─── Workspace settings ───────────────────────────────────────────────────────

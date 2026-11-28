@@ -213,6 +213,8 @@ export const en = {
   'sidebar.ungrouped': 'No project',
   'sidebar.renameProject': 'Double-click to rename project',
   'sidebar.renameProjectAction': 'Rename Project…',
+  'sidebar.newProject': 'New project',
+  'sidebar.newProjectPlaceholder': 'Project name, Enter to create',
   'sidebar.newWorkspaceInProject': 'New Workspace in Project',
   'sidebar.ungroupProject': 'Ungroup (keep workspaces)',
   // Markdown pane toolbar (issue #116)

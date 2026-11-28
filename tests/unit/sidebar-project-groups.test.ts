@@ -40,6 +40,28 @@ describe('groupWorkspacesByProject', () => {
   });
 });
 
+describe('groupWorkspacesByProject with saved projects', () => {
+  const shapeK = (workspaces: WorkspaceInfo[], known: unknown[]) =>
+    groupWorkspacesByProject(workspaces, known).map((g) => [g.project, g.workspaces.map((w) => w.id)]);
+
+  it('shows saved projects even when empty, in saved order, before discovered ones', () => {
+    expect(shapeK([ws('a', 'Jarvis'), ws('b', 'Novo'), ws('c')], ['Life', 'Jarvis'])).toEqual([
+      ['Life', []],
+      ['Jarvis', ['a']],
+      ['Novo', ['b']],
+      [null, ['c']],
+    ]);
+  });
+
+  it('ignores junk and duplicates in the saved list', () => {
+    expect(shapeK([], [' Life ', 'Life', '', 7, null])).toEqual([['Life', []]]);
+  });
+
+  it('tolerates a saved list that is not an array', () => {
+    expect(shapeK([ws('a')], 'oops' as unknown as unknown[])).toEqual([[null, ['a']]]);
+  });
+});
+
 describe('projectNames', () => {
   it('lists distinct trimmed names in first-appearance order', () => {
     expect(projectNames([ws('a', 'B'), ws('b'), ws('c', ' A'), ws('d', 'B')])).toEqual(['B', 'A']);

@@ -93,10 +93,27 @@ export default function Sidebar({
   const [showWorktreeModal, setShowWorktreeModal] = useState(false);
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
   const collapsedProjects = useStore((s) => s.sidebarPrefs.collapsedProjects) ?? [];
-  const groups = groupWorkspacesByProject(workspaces);
+  const savedProjects = useStore((s) => s.sidebarPrefs.projects);
+  const groups = groupWorkspacesByProject(workspaces, savedProjects);
   // No project anywhere: no headers, the sidebar looks exactly as before.
   const showHeaders = groups.some((g) => g.project !== null);
   const sectionKey = (project: string | null) => project ?? '';
+  const [newProjectName, setNewProjectName] = useState<string | null>(null);
+
+  // The saved list is what makes a project outlive its last workspace.
+  const updateSavedProjects = useCallback((fn: (current: string[]) => string[]) => {
+    const raw = useStore.getState().sidebarPrefs.projects;
+    useStore.getState().setSidebarPrefs({ projects: fn(Array.isArray(raw) ? raw : []) });
+  }, []);
+  const addSavedProject = useCallback((name: string) => {
+    updateSavedProjects((cur) => (cur.includes(name) ? cur : [...cur, name]));
+  }, [updateSavedProjects]);
+
+  const submitNewProject = () => {
+    const name = newProjectName?.trim();
+    if (name) addSavedProject(name);
+    setNewProjectName(null);
+  };
 
   const toggleProject = useCallback((project: string | null) => {
     const key = sectionKey(project);
@@ -109,19 +126,25 @@ export default function Sidebar({
   const handleSetProject = useCallback(
     (id: WorkspaceId, project: string | null) => {
       onUpdateMetadata(id, { project: project ?? undefined });
+      if (project) addSavedProject(project);
     },
-    [onUpdateMetadata],
+    [onUpdateMetadata, addSavedProject],
   );
 
   const handleRenameProject = useCallback(
     (from: string, to: string) => {
       workspaces.filter((w) => projectOf(w) === from).forEach((w) => onUpdateMetadata(w.id, { project: to }));
+      updateSavedProjects((cur) => {
+        const renamed = cur.map((p) => (p === from ? to : p));
+        const withNew = renamed.includes(to) ? renamed : [...renamed, to];
+        return withNew.filter((p, i) => withNew.indexOf(p) === i);
+      });
       const current = useStore.getState().sidebarPrefs.collapsedProjects ?? [];
       if (current.includes(from)) {
         useStore.getState().setSidebarPrefs({ collapsedProjects: current.map((p) => (p === from ? to : p)) });
       }
     },
-    [workspaces, onUpdateMetadata],
+    [workspaces, onUpdateMetadata, updateSavedProjects],
   );
 
   // ── Orchestration IPC subscription ──────────────────────────────────────
@@ -409,7 +432,10 @@ export default function Sidebar({
                     if (collapsed) toggleProject(group.project);
                     onCreate({ project: group.project, cwd: group.workspaces[0]?.cwd });
                   }}
-                  onUngroup={() => group.workspaces.forEach((w) => onUpdateMetadata(w.id, { project: undefined }))}
+                  onUngroup={() => {
+                    group.workspaces.forEach((w) => onUpdateMetadata(w.id, { project: undefined }));
+                    updateSavedProjects((cur) => cur.filter((p) => p !== group.project));
+                  }}
                 />
               )}
               {/* A collapsed section still shows the active workspace, so selecting never hides it. */}
@@ -440,6 +466,30 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar__footer">
+        {newProjectName !== null && (
+          <div className="sidebar__new-project">
+            <input
+              autoFocus
+              className="ctx-menu__rename-input"
+              placeholder={t('sidebar.newProjectPlaceholder')}
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submitNewProject();
+                if (e.key === 'Escape') setNewProjectName(null);
+              }}
+              onBlur={submitNewProject}
+            />
+          </div>
+        )}
+        <button
+          className="sidebar__footer-btn"
+          onClick={() => setNewProjectName(newProjectName === null ? '' : null)}
+          title={t('sidebar.newProject')}
+          aria-label={t('sidebar.newProject')}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5v-9zM2.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.572-2.331-1.184C6.268 3.394 5.762 3 5.264 3H2.5zM8 6.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V11a.5.5 0 0 1-1 0V9.5H6a.5.5 0 0 1 0-1h1.5V7a.5.5 0 0 1 .5-.5z"/></svg>
+        </button>
         <button
           className="sidebar__footer-btn"
           onClick={() => setSessionMenuMode(sessionMenuMode === 'save' ? null : 'save')}
@@ -502,7 +552,7 @@ export default function Sidebar({
           onCloseOthers={(id) => { handleCloseOthers(id); closeContextMenu(); }}
           onMarkRead={handleMarkRead}
           onMarkUnread={handleMarkUnread}
-          projects={projectNames(workspaces)}
+          projects={projectNames(workspaces, savedProjects)}
           onSetProject={handleSetProject}
         />
       )}

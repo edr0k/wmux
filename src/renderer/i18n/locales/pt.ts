@@ -133,6 +133,8 @@ export const pt: Translation = {
   'sidebar.ungrouped': 'Sem projeto',
   'sidebar.renameProject': 'Clique duas vezes para renomear o projeto',
   'sidebar.renameProjectAction': 'Renomear projeto…',
+  'sidebar.newProject': 'Novo projeto',
+  'sidebar.newProjectPlaceholder': 'Nome do projeto, Enter para criar',
   'sidebar.newWorkspaceInProject': 'Novo workspace no projeto',
   'sidebar.ungroupProject': 'Desagrupar (mantém os workspaces)',
   // Barra de ferramentas do painel markdown (issue #116)

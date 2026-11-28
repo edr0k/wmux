@@ -54,6 +54,18 @@
   white-space: nowrap;
 }
 
+.sidebar__new-project {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 4px);
+}
+
+.sidebar__new-project .ctx-menu__rename-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .sidebar__project-add {
   background: transparent;
   border: none;
