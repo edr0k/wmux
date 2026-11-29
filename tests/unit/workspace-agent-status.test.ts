@@ -59,15 +59,9 @@ function withModifier(base: string, modifier: string): string {
   return modifier ? `${base} ${base}--${modifier}` : base;
 }
 
-function expectStatus(text: string, status: string, dot: string) {
-  if (text === 'Idle') {
-    // Fork: a plain "Idle" line is hidden; the state dot below still carries it.
-    expect(container.querySelector('.workspace-row__status')).toBeNull();
-  } else {
-    expect(container.querySelector('.workspace-row__status')?.textContent).toBe(text);
-    expect(container.querySelector('.workspace-row__status')?.className.trim())
-      .toBe(withModifier('workspace-row__status', status));
-  }
+// Fork: the status text line is gone; only the state dot carries the state. `_text`/`_status` kept so upstream cases still read.
+function expectStatus(_text: string, _status: string, dot: string) {
+  expect(container.querySelector('.workspace-row__status')).toBeNull();
   expect(container.querySelector('.workspace-row__state-dot')?.className.trim())
     .toBe(withModifier('workspace-row__state-dot', dot));
 }

@@ -10,7 +10,7 @@ import { rollupAgents } from '../../store/agent-rollup';
 import UnreadBadge from './UnreadBadge';
 import PrStatusIcon from './PrStatusIcon';
 import { traceState, toolChannel } from './trace-signals';
-import { resolveStatusText, statusClassFor, stateDotClassFor, backgroundShellsText, type StatusTextInputs, type T } from './workspace-status';
+import { stateDotClassFor, backgroundShellsText, type StatusTextInputs, type T } from './workspace-status';
 import { buildContextLine, sidebarDetails } from './context-line';
 import { useWorkspaceLabel } from '../SplitPane/use-osc-title';
 
@@ -366,12 +366,6 @@ export default function WorkspaceRow({
     notificationText: details.notificationMessage ? workspace.notificationText : undefined,
   }), [workspace.statusOverride, agentCounts, runningAgentCount, wsAgents, sessions, workingSessions, blockedSessions, currentToolLabel, workspace.shellState, workspace.notificationText, details.notificationMessage]);
 
-  // ── Status text: manual override > tool activity > shell state > default ──
-  const statusText = useMemo(() => resolveStatusText(statusInputs, t), [statusInputs, t]);
-
-  // ── Status color class ──
-  const statusClass = useMemo(() => statusClassFor(statusInputs), [statusInputs]);
-
   // ── Context line: "branch* · ~/path/to/dir · :3000" (see ./context-line) ──
   const contextLine = useMemo(
     () => buildContextLine(workspace, details, window.wmux?.system?.homeDir),
@@ -522,12 +516,7 @@ export default function WorkspaceRow({
         {!sidebarPrefs.fullWidthTitles && closeButton}
       </div>
 
-      {/* Line 2: Status — hidden when it would only say "Idle"; the state dot already says that (fork). */}
-      {statusText !== t('workspaceRow.idle', 'Idle') && (
-        <div className={`workspace-row__status ${statusClass}`}>
-          {statusText}
-        </div>
-      )}
+      {/* Line 2 (status text) removed in the fork: the state dot already shows the state. */}
 
       {/* Per-Claude-session sub-lines — one per pane running Claude Code,
           shown as soon as the workspace hosts 2+ sessions (click → focus pane) */}

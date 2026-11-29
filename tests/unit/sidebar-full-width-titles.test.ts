@@ -81,10 +81,10 @@ describe('full-width workspace titles', () => {
       .toEqual(['workspace-row__state-dot', 'workspace-row__via-ping', 'workspace-row__odometer', 'unread-badge', 'workspace-row__close']);
     expect(topLine()!.querySelector('.workspace-row__odometer')?.textContent).toBe('42');
     expect(topLine()!.querySelector('.unread-badge')?.textContent).toBe('3');
-    // The title and the status text each have a line to themselves.
+    // The title has a line to itself; the fork drops the status text line.
     expect(classesOf(header())).toEqual(['workspace-row__title']);
     expect(header().textContent).toBe(workspace.title);
-    expect(row().querySelector(':scope > .workspace-row__status')?.textContent).toBe('Reading file...');
+    expect(row().querySelector(':scope > .workspace-row__status')).toBeNull();
     expect(topLine()!.nextElementSibling).toBe(header());
   });
 
