@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupWorkspacesByProject, projectNames } from '../../src/renderer/components/Sidebar/project-groups';
+import { groupWorkspacesByProject, moveProject, projectNames } from '../../src/renderer/components/Sidebar/project-groups';
 import type { WorkspaceInfo } from '../../src/shared/types';
 
 const ws = (id: string, project?: unknown) =>
@@ -65,5 +65,16 @@ describe('groupWorkspacesByProject with saved projects', () => {
 describe('projectNames', () => {
   it('lists distinct trimmed names in first-appearance order', () => {
     expect(projectNames([ws('a', 'B'), ws('b'), ws('c', ' A'), ws('d', 'B')])).toEqual(['B', 'A']);
+  });
+});
+
+describe('moveProject', () => {
+  it('moves up before the target and down after it', () => {
+    expect(moveProject(['A', 'B', 'C'], 'C', 'A')).toEqual(['C', 'A', 'B']);
+    expect(moveProject(['A', 'B', 'C'], 'A', 'C')).toEqual(['B', 'C', 'A']);
+  });
+  it('ignores unknown names and self-drops', () => {
+    expect(moveProject(['A', 'B'], 'X', 'A')).toEqual(['A', 'B']);
+    expect(moveProject(['A', 'B'], 'A', 'A')).toEqual(['A', 'B']);
   });
 });

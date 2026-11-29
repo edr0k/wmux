@@ -41,6 +41,10 @@
   color: var(--ui-text-secondary);
 }
 
+.sidebar__project-header--drop {
+  box-shadow: inset 0 2px 0 rgba(var(--ui-accent-rgb), 0.9);
+}
+
 .sidebar__project-chevron {
   width: 10px;
   flex-shrink: 0;

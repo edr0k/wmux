@@ -59,3 +59,13 @@ export function projectNames(workspaces: WorkspaceInfo[], known: unknown[] = [])
     .map((g) => g.project)
     .filter((p): p is string => p !== null);
 }
+
+/** `order` with `from` moved to where `to` sits (before it when moving up, after it when moving down). */
+export function moveProject(order: string[], from: string, to: string): string[] {
+  const fromIndex = order.indexOf(from);
+  const toIndex = order.indexOf(to);
+  if (fromIndex < 0 || toIndex < 0 || from === to) return order;
+  const next = order.filter((p) => p !== from);
+  next.splice(toIndex, 0, from);
+  return next;
+}

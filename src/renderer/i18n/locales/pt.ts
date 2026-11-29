@@ -137,6 +137,11 @@ export const pt: Translation = {
   'sidebar.newProjectPlaceholder': 'Nome do projeto, Enter para criar',
   'sidebar.newWorkspaceInProject': 'Novo workspace no projeto',
   'sidebar.ungroupProject': 'Desagrupar (mantém os workspaces)',
+  'sidebar.newWorkspaceInFolder': 'Novo workspace em pasta…',
+  'sidebar.setProjectFolder': 'Definir pasta do projeto…',
+  'sidebar.clearProjectFolder': 'Limpar pasta do projeto',
+  'sidebar.dragProject': 'Arraste para reordenar os projetos',
+  'sidebar.openFolder': 'Abrir pasta como workspace',
   // Barra de ferramentas do painel markdown (issue #116)
   'markdown.preview': 'Pré-visualização',
   'markdown.source': 'Fonte',

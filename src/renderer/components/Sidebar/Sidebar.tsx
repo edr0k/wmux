@@ -10,7 +10,7 @@ import NewWorktreeModal from './NewWorktreeModal';
 import OrchestrationPanel from './OrchestrationPanel';
 import AgentRosterBanner from './AgentRosterBanner';
 import ProjectHeader from './ProjectHeader';
-import { groupWorkspacesByProject, projectNames, projectOf } from './project-groups';
+import { groupWorkspacesByProject, moveProject, projectNames, projectOf } from './project-groups';
 import type { AgentRosterEntry } from '../../store/agent-rollup';
 import { DropEdge, edgeForListPointer, edgeForPointer, reorderByDrop } from './reorder';
 import { keepPaneFocus } from './keep-pane-focus';
@@ -109,11 +109,30 @@ export default function Sidebar({
     updateSavedProjects((cur) => (cur.includes(name) ? cur : [...cur, name]));
   }, [updateSavedProjects]);
 
+  const projectFolders = useStore((s) => s.sidebarPrefs.projectFolders) ?? {};
+  const setProjectFolder = useCallback((name: string, folder: string | null) => {
+    const { [name]: _old, ...rest } = useStore.getState().sidebarPrefs.projectFolders ?? {};
+    useStore.getState().setSidebarPrefs({ projectFolders: folder ? { ...rest, [name]: folder } : rest });
+  }, []);
+  /** Native folder picker; null when cancelled. */
+  const pickFolder = async (): Promise<string | null> => {
+    const res = await window.wmux?.system?.pickFolder?.();
+    return res && !res.canceled && res.path ? String(res.path) : null;
+  };
+
   const submitNewProject = () => {
     const name = newProjectName?.trim();
-    if (name) addSavedProject(name);
     setNewProjectName(null);
+    if (!name) return;
+    addSavedProject(name);
+    // The folder is optional: cancelling the picker still creates the project.
+    void pickFolder().then((folder) => { if (folder) setProjectFolder(name, folder); });
   };
+
+  const handleProjectDrop = useCallback((from: string, to: string) => {
+    const order = groups.map((g) => g.project).filter((p): p is string => p !== null);
+    updateSavedProjects(() => moveProject(order, from, to));
+  }, [groups, updateSavedProjects]);
 
   const toggleProject = useCallback((project: string | null) => {
     const key = sectionKey(project);
@@ -143,8 +162,10 @@ export default function Sidebar({
       if (current.includes(from)) {
         useStore.getState().setSidebarPrefs({ collapsedProjects: current.map((p) => (p === from ? to : p)) });
       }
+      const folder = useStore.getState().sidebarPrefs.projectFolders?.[from];
+      if (folder) { setProjectFolder(from, null); setProjectFolder(to, folder); }
     },
-    [workspaces, onUpdateMetadata, updateSavedProjects],
+    [workspaces, onUpdateMetadata, updateSavedProjects, setProjectFolder],
   );
 
   // ── Orchestration IPC subscription ──────────────────────────────────────
@@ -430,12 +451,29 @@ export default function Sidebar({
                     if (group.project === null) return;
                     // Expand so the new workspace is visible, then open it in the project's folder.
                     if (collapsed) toggleProject(group.project);
-                    onCreate({ project: group.project, cwd: group.workspaces[0]?.cwd });
+                    onCreate({ project: group.project, cwd: projectFolders[group.project] ?? group.workspaces[0]?.cwd });
                   }}
                   onUngroup={() => {
                     group.workspaces.forEach((w) => onUpdateMetadata(w.id, { project: undefined }));
                     updateSavedProjects((cur) => cur.filter((p) => p !== group.project));
+                    if (group.project !== null) setProjectFolder(group.project, null);
                   }}
+                  folder={group.project !== null ? projectFolders[group.project] : undefined}
+                  onPickFolder={() => {
+                    const name = group.project;
+                    if (name !== null) void pickFolder().then((f) => { if (f) setProjectFolder(name, f); });
+                  }}
+                  onClearFolder={() => { if (group.project !== null) setProjectFolder(group.project, null); }}
+                  onCreateInFolder={() => {
+                    const name = group.project;
+                    if (name === null) return;
+                    void pickFolder().then((cwd) => {
+                      if (!cwd) return;
+                      if (collapsed) toggleProject(name);
+                      onCreate({ project: name, cwd });
+                    });
+                  }}
+                  onProjectDrop={(from) => { if (group.project !== null) handleProjectDrop(from, group.project); }}
                 />
               )}
               {/* A collapsed section still shows the active workspace, so selecting never hides it. */}
@@ -482,6 +520,14 @@ export default function Sidebar({
             />
           </div>
         )}
+        <button
+          className="sidebar__footer-btn"
+          onClick={() => { void pickFolder().then((cwd) => { if (cwd) onCreate({ cwd }); }); }}
+          title={t('sidebar.openFolder')}
+          aria-label={t('sidebar.openFolder')}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h3.879a1.5 1.5 0 0 1 1.06.44l1.122 1.12A.5.5 0 0 0 8.914 4H13.5A1.5 1.5 0 0 1 15 5.5v1H2V12l1.2-4.4A1 1 0 0 1 4.165 7H15.2a.8.8 0 0 1 .772 1.01l-1.2 4.4A1 1 0 0 1 13.808 13H2.5A1.5 1.5 0 0 1 1 11.5v-8z"/></svg>
+        </button>
         <button
           className="sidebar__footer-btn"
           onClick={() => setNewProjectName(newProjectName === null ? '' : null)}

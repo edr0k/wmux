@@ -466,6 +466,8 @@ export interface SidebarPrefs {
   collapsedProjects: string[];
   /** Saved projects, in sidebar order; kept even with no workspace in them. */
   projects: string[];
+  /** Folder a project's new workspaces open in, by project name. */
+  projectFolders: Record<string, string>;
 }
 
 export const SIDEBAR_TEXT_SCALE_MIN = 90;
@@ -496,6 +498,7 @@ export const DEFAULT_SIDEBAR_PREFS: SidebarPrefs = {
   fullWidthTitles: false,
   collapsedProjects: [],
   projects: [],
+  projectFolders: {},
 };
 
 // ─── Workspace settings ───────────────────────────────────────────────────────

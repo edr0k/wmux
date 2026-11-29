@@ -1503,8 +1503,10 @@ export default function App() {
     // No splitTree: createWorkspace resolves the one shared answer (#212). No
     // title either: it names the workspace after the tabs it opens with.
     // Callers may pass a click event; only a real { project } object counts.
-    const project = opts && typeof opts === 'object' && typeof opts.project === 'string' ? opts.project : undefined;
-    const newId = createWorkspace(project ? { project, cwd: opts?.cwd } : undefined, t);
+    const real = opts && typeof opts === 'object' && !('nativeEvent' in opts);
+    const project = real && typeof opts.project === 'string' ? opts.project : undefined;
+    const cwd = real && typeof opts.cwd === 'string' ? opts.cwd : undefined;
+    const newId = createWorkspace(project || cwd ? { project, cwd } : undefined, t);
     selectWorkspace(newId);
   }, [createWorkspace, selectWorkspace, t]);
 
