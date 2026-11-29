@@ -292,7 +292,7 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutAction, ShortcutBinding> = {
   // shell.
   resetTerminal:          { key: 'r', ctrl: true, shift: true },
   clearTerminalBuffer:    { key: '' },
-  selectAllTerminal:      { key: 'a', ctrl: true },
+  selectAllTerminal:      { key: '' }, // fork: opt-in; Ctrl+A belongs to the shell / Claude input
   // ─── file explorer panel ─────────────────────────────────────────────────
   // Ctrl+Shift+E is toggleMarkdownSource (#116), so the explorer takes X.
   // Shift-modified, so isSafeToIntercept needs no change and bare Ctrl+X still
