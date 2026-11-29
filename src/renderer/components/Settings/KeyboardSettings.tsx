@@ -72,6 +72,7 @@ export const ACTION_LABELS: Record<ShortcutAction, string> = {
   toggleShortcutCheatSheet: 'Shortcut cheat-sheet',
   resetTerminal: 'Reset terminal state',
   clearTerminalBuffer: 'Clear terminal buffer',
+  selectAllTerminal: 'Select all in terminal',
   toggleExplorer: 'Toggle file explorer',
   toggleDictation: 'Start or stop dictation',
   lockApp: 'Lock wmux',
@@ -120,7 +121,7 @@ export const CATEGORY: Partial<Record<ShortcutAction, string>> = {
   find: 'Terminal', findNext: 'Terminal', findPrevious: 'Terminal', copyMode: 'Terminal',
   copy: 'Terminal', paste: 'Terminal', fontSizeIncrease: 'Terminal', fontSizeDecrease: 'Terminal',
   toggleDictation: 'Terminal',
-  fontSizeReset: 'Terminal', resetTerminal: 'Terminal', clearTerminalBuffer: 'Terminal',
+  fontSizeReset: 'Terminal', resetTerminal: 'Terminal', clearTerminalBuffer: 'Terminal', selectAllTerminal: 'Terminal',
   // Issue #207. Terminal rather than View: all three act on one pane's
   // scrollback — where its prompts are, which one is pinned above it, and
   // whether the viewport chases its output — not on the window's chrome.

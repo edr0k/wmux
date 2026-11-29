@@ -328,6 +328,7 @@ export const pt: Translation = {
   'shortcutAction.closeWorkspace': 'Fechar espaço de trabalho',
   'shortcutAction.closeWindow': 'Fechar janela',
   'shortcutAction.openFolder': 'Abrir pasta',
+  'shortcutAction.selectAllTerminal': 'Selecionar tudo no terminal',
   'shortcutAction.toggleSidebar': 'Alternar barra lateral',
   'shortcutAction.nextWorkspace': 'Próximo espaço de trabalho',
   'shortcutAction.prevWorkspace': 'Espaço de trabalho anterior',

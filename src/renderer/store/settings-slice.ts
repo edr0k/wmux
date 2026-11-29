@@ -200,6 +200,8 @@ export type ShortcutAction =
   // ─── issue #175 ───────────────────────────────────────────────────────────
   | 'resetTerminal'
   | 'clearTerminalBuffer'
+  // fork: select the whole terminal buffer (default Ctrl+A)
+  | 'selectAllTerminal'
   // ─── file explorer panel ──────────────────────────────────────────────────
   | 'toggleExplorer'
   | 'toggleDictation'
@@ -218,7 +220,7 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutAction, ShortcutBinding> = {
   newWindow:         { key: 'n', ctrl: true, shift: true },
   closeWorkspace:    { key: 'w', ctrl: true, shift: true },
   closeWindow:       { key: 'F4', alt: true },
-  openFolder:        { key: 'o', ctrl: true },
+  openFolder:        { key: 'o', ctrl: true, alt: true }, // fork: bare Ctrl+O never fires over a terminal
   toggleSidebar:     { key: 'b', ctrl: true },
   nextWorkspace:     { key: 'PageDown', ctrl: true },
   prevWorkspace:     { key: 'PageUp', ctrl: true },
@@ -290,6 +292,7 @@ export const DEFAULT_SHORTCUTS: Record<ShortcutAction, ShortcutBinding> = {
   // shell.
   resetTerminal:          { key: 'r', ctrl: true, shift: true },
   clearTerminalBuffer:    { key: '' },
+  selectAllTerminal:      { key: 'a', ctrl: true },
   // ─── file explorer panel ─────────────────────────────────────────────────
   // Ctrl+Shift+E is toggleMarkdownSource (#116), so the explorer takes X.
   // Shift-modified, so isSafeToIntercept needs no change and bare Ctrl+X still

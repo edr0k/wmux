@@ -492,6 +492,7 @@ export const en = {
   'shortcutAction.toggleShortcutCheatSheet': 'Shortcut cheat-sheet',
   'shortcutAction.resetTerminal': 'Reset terminal state',
   'shortcutAction.clearTerminalBuffer': 'Clear terminal buffer',
+  'shortcutAction.selectAllTerminal': 'Select all in terminal',
   'shortcutAction.toggleExplorer': 'Toggle file explorer',
   // File explorer panel
   'explorer.title': 'Explorer',

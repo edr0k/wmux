@@ -60,7 +60,7 @@ import { playBellSound } from '../notification-sound';
 import { normalizeRightClickMode, rightClickAction } from '../utils/terminal-right-click';
 import { handleShiftEnter, isBareCtrlLetter, isShiftEnter } from './terminal-keys';
 import { applyKeyRemap } from '../key-remaps';
-import { claimsKeyEvent } from '../utils/shortcut-binding';
+import { bindingFromEvent, bindingsEqual, claimsKeyEvent } from '../utils/shortcut-binding';
 import { installXtermCompositionClauses } from '../utils/ime-composition';
 import { isConEmuSubcommand, osc9CwdToOsc7 } from './osc9';
 import { applyOsc7Cwd } from '../utils/osc7-cwd';
@@ -1744,6 +1744,17 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
       // (issue #146). Routed through terminal.input (→ onData) rather than
       // pty.write so broadcast-input fans a remapped key out like any other.
       if (applyKeyRemap(event, (data) => terminal.input(data, true))) return false;
+      // Fork: select-all lives here, not on document — a bare Ctrl combo never
+      // reaches the document handler over a terminal. The shell loses its own ^A.
+      if (event.type === 'keydown') {
+        const selectAll = useStore.getState().shortcuts.selectAllTerminal;
+        const pressed = bindingFromEvent(event);
+        if (selectAll?.key && pressed && bindingsEqual(pressed, selectAll)) {
+          terminal.selectAll();
+          event.preventDefault();
+          return false;
+        }
+      }
       if (isBareCtrlLetter(event, 'c', 'KeyC')) {
         // ConPTY pads lines to full width with real spaces — trim them or
         // pasted blocks carry ragged trailing whitespace (issue #102).
