@@ -7,7 +7,7 @@
   },
   "publish": {
     "provider": "github",
-    "owner": "amirlehmam",
+    "owner": "edr0k",
     "repo": "wmux"
   },
   "files": [

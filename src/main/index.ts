@@ -1808,9 +1808,6 @@ app.whenReady().then(async () => {
     }
   }
 
-  // shortcut: a fork build (version contains "-fork") never self-updates, or the
-  // official release would overwrite it; drop this if the fork publishes its own releases.
-  if (app.getVersion().includes('-fork')) process.env.WMUX_DISABLE_UPDATER = '1';
 
   // Initialize auto-updater only when packaged (avoids errors in dev)
   if (app.isPackaged) {

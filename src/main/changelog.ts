@@ -37,7 +37,7 @@ import * as path from 'path';
 import { getAppDataDir } from '../shared/instance';
 import { compareVersions, type GithubRelease } from './update-checker';
 
-const REPO_OWNER = 'amirlehmam';
+const REPO_OWNER = 'edr0k'; // fork: releases come from the fork, not upstream
 const REPO_NAME = 'wmux';
 
 /**
