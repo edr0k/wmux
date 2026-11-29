@@ -522,10 +522,12 @@ export default function WorkspaceRow({
         {!sidebarPrefs.fullWidthTitles && closeButton}
       </div>
 
-      {/* Line 2: Status — always visible */}
-      <div className={`workspace-row__status ${statusClass}`}>
-        {statusText}
-      </div>
+      {/* Line 2: Status — hidden when it would only say "Idle"; the state dot already says that (fork). */}
+      {statusText !== t('workspaceRow.idle', 'Idle') && (
+        <div className={`workspace-row__status ${statusClass}`}>
+          {statusText}
+        </div>
+      )}
 
       {/* Per-Claude-session sub-lines — one per pane running Claude Code,
           shown as soon as the workspace hosts 2+ sessions (click → focus pane) */}
