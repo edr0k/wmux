@@ -129,10 +129,21 @@ export default function Sidebar({
     void pickFolder().then((folder) => { if (folder) setProjectFolder(name, folder); });
   };
 
-  const handleProjectDrop = useCallback((from: string, to: string) => {
-    const order = groups.map((g) => g.project).filter((p): p is string => p !== null);
-    updateSavedProjects(() => moveProject(order, from, to));
-  }, [groups, updateSavedProjects]);
+  // ── Project drag: a header dragged onto any part of a section (its header,
+  // its rows, the list below) moves the project to that section's place.
+  const [draggedProject, setDraggedProject] = useState<string | null>(null);
+  // undefined = no highlight; null = the "No project" header.
+  const [headerDrop, setHeaderDrop] = useState<string | null | undefined>(undefined);
+  const projectOrder = groups.map((g) => g.project).filter((p): p is string => p !== null);
+  const lastProject = projectOrder[projectOrder.length - 1] ?? null;
+  const endProjectDrag = () => { setDraggedProject(null); setHeaderDrop(undefined); };
+  /** `target` null (ungrouped rows, empty list space) = move to the end. */
+  const dropProjectOn = (target: string | null) => {
+    const from = draggedProject;
+    endProjectDrag();
+    const to = target ?? lastProject;
+    if (from && to && from !== to) updateSavedProjects(() => moveProject(projectOrder, from, to));
+  };
 
   const toggleProject = useCallback((project: string | null) => {
     const key = sectionKey(project);
@@ -223,17 +234,27 @@ export default function Sidebar({
   const handleDragOver = useCallback((e: React.DragEvent, id: WorkspaceId) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
+    if (draggedProject) {
+      const ws = workspaces.find((w) => w.id === id);
+      setHeaderDrop((ws && projectOf(ws)) ?? lastProject);
+      return;
+    }
     if (id === draggedId) {
       setDropTarget(null);
       return;
     }
     const edge = edgeForPointer(e.clientY, e.currentTarget.getBoundingClientRect());
     setDropTarget((prev) => (prev?.id === id && prev.edge === edge ? prev : { id, edge }));
-  }, [draggedId]);
+  }, [draggedId, draggedProject, workspaces, lastProject]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent, targetId: WorkspaceId) => {
       e.preventDefault();
+      if (draggedProject) {
+        const ws = workspaces.find((w) => w.id === targetId);
+        dropProjectOn(ws ? projectOf(ws) : null);
+        return;
+      }
       const edge = dropTarget?.id === targetId
         ? dropTarget.edge
         : edgeForPointer(e.clientY, e.currentTarget.getBoundingClientRect());
@@ -247,12 +268,13 @@ export default function Sidebar({
       setDraggedId(null);
       setDropTarget(null);
     },
-    [draggedId, dropTarget, workspaces, onReorder, adoptProjectOf],
+    [draggedId, draggedProject, dropTarget, workspaces, onReorder, adoptProjectOf, dropProjectOn],
   );
 
   const handleDragEnd = useCallback(() => {
     setDraggedId(null);
     setDropTarget(null);
+    setHeaderDrop(undefined);
   }, []);
 
   // The list's own half of the drag (#330): a pointer below the last row, in
@@ -269,7 +291,13 @@ export default function Sidebar({
   }, []);
 
   const handleListDragOver = useCallback((e: React.DragEvent) => {
-    if (e.defaultPrevented || !draggedId) return;
+    if (e.defaultPrevented) return;
+    if (draggedProject) {
+      e.preventDefault();
+      setHeaderDrop(lastProject);
+      return;
+    }
+    if (!draggedId) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     const target = listDropTarget(e);
@@ -278,11 +306,12 @@ export default function Sidebar({
       return;
     }
     setDropTarget((prev) => (prev?.id === target.id && prev.edge === target.edge ? prev : target));
-  }, [draggedId, listDropTarget]);
+  }, [draggedId, draggedProject, lastProject, listDropTarget]);
 
   const handleListDrop = useCallback((e: React.DragEvent) => {
     if (e.defaultPrevented) return;
     e.preventDefault();
+    if (draggedProject) { dropProjectOn(null); return; }
     const target = listDropTarget(e);
     if (draggedId && target) {
       const reordered = reorderByDrop(workspaces.map((w) => w.id), draggedId, target.id, target.edge);
@@ -291,7 +320,7 @@ export default function Sidebar({
     }
     setDraggedId(null);
     setDropTarget(null);
-  }, [draggedId, listDropTarget, workspaces, onReorder, adoptProjectOf]);
+  }, [draggedId, draggedProject, listDropTarget, workspaces, onReorder, adoptProjectOf, dropProjectOn]);
 
   // Leaving the list entirely retires the marker; without this it lingers on
   // the last row hovered while the pointer is somewhere else.
@@ -473,7 +502,26 @@ export default function Sidebar({
                       onCreate({ project: name, cwd });
                     });
                   }}
-                  onProjectDrop={(from) => { if (group.project !== null) handleProjectDrop(from, group.project); }}
+                  dropActive={headerDrop !== undefined && headerDrop === (draggedProject ? group.project ?? lastProject : group.project)}
+                  drag={{
+                    onStart: () => { if (group.project !== null) setDraggedProject(group.project); },
+                    onOver: (e) => {
+                      if (!draggedProject && !draggedId) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      setDropTarget(null);
+                      setHeaderDrop(draggedProject ? group.project ?? lastProject : group.project);
+                    },
+                    onDrop: (e) => {
+                      if (!draggedProject && !draggedId) return;
+                      e.preventDefault();
+                      if (draggedProject) { dropProjectOn(group.project); return; }
+                      // A workspace dropped on a header joins that section — the only way into an empty project.
+                      if (draggedId) onUpdateMetadata(draggedId, { project: group.project ?? undefined });
+                      handleDragEnd();
+                    },
+                    onEnd: endProjectDrag,
+                  }}
                 />
               )}
               {/* A collapsed section still shows the active workspace, so selecting never hides it. */}

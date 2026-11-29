@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { useT } from '../../i18n';
 
-const PROJECT_DRAG_TYPE = 'application/x-wmux-project';
-
 interface ProjectHeaderProps {
   /** null = the "No project" section. */
   project: string | null;
@@ -23,17 +21,23 @@ interface ProjectHeaderProps {
   onClearFolder: () => void;
   /** Pick a folder, then open a new workspace of this project there. */
   onCreateInFolder: () => void;
-  /** Another project header was dropped on this one. */
-  onProjectDrop: (from: string) => void;
+  /** Drop target highlight (a project or a workspace is being dragged onto this section). */
+  dropActive: boolean;
+  /** Drag-and-drop wiring; the Sidebar owns the drag state. */
+  drag: {
+    onStart: () => void;
+    onOver: (e: React.DragEvent) => void;
+    onDrop: (e: React.DragEvent) => void;
+    onEnd: () => void;
+  };
 }
 
 export default function ProjectHeader({
   project, count, unread, collapsed, onToggle, onRename, onCreateHere, onUngroup,
-  folder, onPickFolder, onClearFolder, onCreateInFolder, onProjectDrop,
+  folder, onPickFolder, onClearFolder, onCreateInFolder, dropActive, drag,
 }: ProjectHeaderProps) {
   const t = useT();
   const [editing, setEditing] = useState<string | null>(null);
-  const [dropOver, setDropOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const label = project ?? t('sidebar.ungrouped');
@@ -63,27 +67,17 @@ export default function ProjectHeader({
 
   return (
     <div
-      className={`sidebar__project-header${dropOver ? ' sidebar__project-header--drop' : ''}`}
+      className={`sidebar__project-header${dropActive ? ' sidebar__project-header--drop' : ''}`}
       draggable={project !== null && editing === null}
       onDragStart={(e) => {
         if (project === null) return;
-        e.dataTransfer.setData(PROJECT_DRAG_TYPE, project);
+        e.dataTransfer.setData('text/plain', project);
         e.dataTransfer.effectAllowed = 'move';
+        drag.onStart();
       }}
-      onDragOver={(e) => {
-        if (project === null || !e.dataTransfer.types.includes(PROJECT_DRAG_TYPE)) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        setDropOver(true);
-      }}
-      onDragLeave={() => setDropOver(false)}
-      onDrop={(e) => {
-        const from = e.dataTransfer.getData(PROJECT_DRAG_TYPE);
-        setDropOver(false);
-        if (!from || project === null) return;
-        e.preventDefault();
-        if (from !== project) onProjectDrop(from);
-      }}
+      onDragOver={drag.onOver}
+      onDrop={drag.onDrop}
+      onDragEnd={drag.onEnd}
       role="button"
       aria-expanded={!collapsed}
       onClick={() => { if (editing === null) onToggle(); }}
