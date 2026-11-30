@@ -254,7 +254,6 @@ export default function WorkspaceRow({
     [workspace.splitTree, claudeActivity, hookActivity, agentRollup, agentStates, tick],
   );
   const sessions = sessionsView.sessions;
-  const activeSkill = sessions.find(s => claudeActivity?.[s.surfaceId])?.skill;
   const workingSessions = sessionsView.working;
   // Panes parked on the user. Surfaced on the collapsed row too: the whole
   // point is seeing which of ten workspaces needs you WITHOUT expanding them.
@@ -645,12 +644,7 @@ export default function WorkspaceRow({
         </div>
       )}
 
-      {/* Active skill */}
-      {activeSkill && (
-        <div className="workspace-row__meta-line workspace-row__skill">
-          {activeSkill}
-        </div>
-      )}
+      {/* Active skill line removed in the fork. */}
     </div>
   );
 }

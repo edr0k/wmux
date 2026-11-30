@@ -109,7 +109,7 @@ describe('workspace status shares the roster state (#235)', () => {
     });
     expect(container.querySelector('.workspace-row__skill')).toBeNull();
     update({ a: { state: 'unknown', sessionId: null }, b: { state: 'idle' } });
-    expect(container.querySelector('.workspace-row__skill')?.textContent).toBe('debugging');
+    expect(container.querySelector('.workspace-row__skill')).toBeNull(); // fork: no skill line
   });
 
   it('shows genuinely present unknown agents as silent, not idle', () => {
