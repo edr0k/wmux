@@ -62,6 +62,7 @@ export const pt: Translation = {
   'settings.general.uiTheme.system': 'Seguir o sistema',
   'settings.general.uiTheme.dark': 'Escuro',
   'settings.general.uiTheme.light': 'Claro',
+  'settings.general.uiTheme.volix': 'Volix',
   'settings.general.appearanceHint':
     'Controla a barra lateral, a barra de abas e a moldura da janela. As cores do terminal são configuradas separadamente.',
   'settings.general.shellSection': 'Explorador do Windows',

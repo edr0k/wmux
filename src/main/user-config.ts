@@ -82,7 +82,7 @@ export interface UserColorScheme {
   palette?: string[];
 }
 
-export type UiTheme = 'light' | 'dark' | 'system';
+export type UiTheme = 'light' | 'dark' | 'system' | 'volix';
 
 export interface UserConfig {
   terminal?: {
@@ -406,10 +406,10 @@ function mapAppearanceSection(root: TomlTable, errors: string[]): NonNullable<Us
   const a: NonNullable<UserConfig['appearance']> = {};
 
   const uiThemeRaw = asString(appearance['ui-theme'] ?? appearance.uiTheme);
-  if (uiThemeRaw === 'light' || uiThemeRaw === 'dark' || uiThemeRaw === 'system') {
+  if (uiThemeRaw === 'light' || uiThemeRaw === 'dark' || uiThemeRaw === 'system' || uiThemeRaw === 'volix') {
     a.uiTheme = uiThemeRaw;
   } else if (uiThemeRaw) {
-    errors.push(`appearance.ui-theme: "${uiThemeRaw}" not one of light|dark|system`);
+    errors.push(`appearance.ui-theme: "${uiThemeRaw}" not one of light|dark|system|volix`);
   }
 
   const dim = asNumber(appearance['inactive-pane-dim'] ?? appearance.inactivePaneDim);

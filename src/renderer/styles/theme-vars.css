@@ -99,3 +99,26 @@
   --ui-text-secondary: #46556b;
   --ui-text-muted: #5f6e83;
 }
+
+/* Fork: Volix theme — the dark theme with volix.ai's palette (green #44DC98
+   on neutral blacks/greys instead of the blue-tinted slate). Set by
+   useUiTheme alongside data-ui-theme='dark'. */
+:root[data-ui-variant='volix'] {
+  --ui-accent: #44dc98;
+  --ui-accent-rgb: 68, 220, 152;
+  --ui-accent-contrast: #000000;
+
+  --ui-bg-0: #050505;
+  --ui-bg-1: #0b0b0b;
+  --ui-bg-2: #121212;
+  --ui-bg-3: #1a1a1a;
+  --ui-bg-4: #232323;
+  --ui-bg-5: #2e2e2e;
+
+  --ui-border: #2a2a2a;
+  --ui-border-strong: #4a4a4a;
+
+  --ui-text-primary: #f0f0f0;
+  --ui-text-secondary: #c4c4c4;
+  --ui-text-muted: #9a9a9a;
+}

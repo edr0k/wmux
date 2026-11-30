@@ -15,6 +15,15 @@ export function useUiTheme(): void {
   useEffect(() => {
     const root = document.documentElement;
 
+    // Fork: 'volix' is the dark theme plus a palette override (theme-vars.css),
+    // so everything that reads data-ui-theme still sees 'dark'.
+    if (uiTheme === 'volix') root.dataset.uiVariant = 'volix';
+    else delete root.dataset.uiVariant;
+    if (uiTheme === 'volix') {
+      root.dataset.uiTheme = 'dark';
+      return;
+    }
+
     if (uiTheme !== 'system') {
       root.dataset.uiTheme = uiTheme;
       return;

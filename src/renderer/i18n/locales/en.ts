@@ -75,6 +75,7 @@ export const en = {
   'settings.general.uiTheme.system': 'Follow system',
   'settings.general.uiTheme.dark': 'Dark',
   'settings.general.uiTheme.light': 'Light',
+  'settings.general.uiTheme.volix': 'Volix',
   'settings.general.appearanceHint':
     'Controls the sidebar, tab bar, and window chrome. Terminal colors are set separately.',
   'settings.general.inactivePaneDim': 'Dim unfocused panes',

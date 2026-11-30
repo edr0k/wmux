@@ -1187,7 +1187,7 @@ export function applyIndexModifiers(base: KeyboardPrefs, patch: Partial<Keyboard
  * the Windows light/dark setting (nativeTheme, pushed live on change).
  */
 export interface AppearancePrefs {
-  uiTheme: 'system' | 'dark' | 'light';
+  uiTheme: 'system' | 'dark' | 'light' | 'volix'; // fork: volix = dark + Volix palette
   /**
    * Custom background parallel to theming (issue #89, Wave-style `bg`).
    * Any CSS `background` shorthand: gradients, colors, url(...) images.

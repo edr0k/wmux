@@ -1,0 +1,22 @@
+# Volix — palette from volix.ai (green #44DC98 / #27AF72 on black, greys #232323 #7A7A7A #E0E0E0, orange #FF8800)
+background = #0a0a0a
+foreground = #e0e0e0
+cursor-color = #44dc98
+selection-background = #1d4a35
+selection-foreground = #ffffff
+palette = 0=#232323
+palette = 1=#e5534b
+palette = 2=#27af72
+palette = 3=#ff8800
+palette = 4=#4aa3df
+palette = 5=#b07ce8
+palette = 6=#3fc8b0
+palette = 7=#e0e0e0
+palette = 8=#7a7a7a
+palette = 9=#ff6b6b
+palette = 10=#44dc98
+palette = 11=#ffb35c
+palette = 12=#6cbcf0
+palette = 13=#cba0f5
+palette = 14=#6ee3cc
+palette = 15=#ffffff

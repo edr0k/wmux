@@ -174,6 +174,7 @@ export default function GeneralSettings() {
           <option value="system">{t('settings.general.uiTheme.system')}</option>
           <option value="dark">{t('settings.general.uiTheme.dark')}</option>
           <option value="light">{t('settings.general.uiTheme.light')}</option>
+          <option value="volix">{t('settings.general.uiTheme.volix', 'Volix')}</option>
         </select>
       </div>
 
