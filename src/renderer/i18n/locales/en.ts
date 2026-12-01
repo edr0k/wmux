@@ -190,6 +190,10 @@ export const en = {
   // Workspace context menu
   'ctx.pin': 'Pin Workspace',
   'ctx.unpin': 'Unpin Workspace',
+  'ctx.archive': 'Archive Workspace',
+  'ctx.unarchive': 'Unarchive Workspace',
+  'sidebar.pinnedSection': 'Pinned',
+  'sidebar.archivedSection': 'Archived',
   'ctx.rename': 'Rename Workspace…',
   'ctx.saveAsLayout': 'Save as Layout Preset…',
   'layoutSave.title': 'Save layout preset',

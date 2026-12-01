@@ -122,3 +122,9 @@
   --ui-text-secondary: #c4c4c4;
   --ui-text-muted: #9a9a9a;
 }
+
+/* Volix accent is a light green, so text on a solid-fill row must go dark:
+   the fill-row rules tint with --ui-overlay-rgb (white on dark themes). */
+:root[data-ui-variant='volix'] .workspace-row--fill {
+  --ui-overlay-rgb: 0, 0, 0;
+}

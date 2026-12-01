@@ -94,9 +94,13 @@ export default function Sidebar({
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
   const collapsedProjects = useStore((s) => s.sidebarPrefs.collapsedProjects) ?? [];
   const savedProjects = useStore((s) => s.sidebarPrefs.projects);
-  const groups = groupWorkspacesByProject(workspaces, savedProjects);
+  // Fork: pinned workspaces get their own section on top, archived ones a collapsed one at the bottom.
+  const archivedList = workspaces.filter((w) => w.archived);
+  const pinnedList = workspaces.filter((w) => w.pinned && !w.archived);
+  const groups = groupWorkspacesByProject(workspaces.filter((w) => !w.pinned && !w.archived), savedProjects);
+  const [showArchived, setShowArchived] = useState(false);
   // No project anywhere: no headers, the sidebar looks exactly as before.
-  const showHeaders = groups.some((g) => g.project !== null);
+  const showHeaders = groups.some((g) => g.project !== null) || pinnedList.length > 0 || archivedList.length > 0;
   const sectionKey = (project: string | null) => project ?? '';
   const [newProjectName, setNewProjectName] = useState<string | null>(null);
 
@@ -347,6 +351,20 @@ export default function Sidebar({
     [workspaces, onUpdateMetadata],
   );
 
+  // ── Archive/unarchive (fork): archiving the active workspace moves selection to a visible one.
+  const handleArchive = useCallback(
+    (id: WorkspaceId) => {
+      const ws = workspaces.find((w) => w.id === id);
+      if (!ws) return;
+      onUpdateMetadata(id, { archived: !ws.archived });
+      if (!ws.archived && id === activeWorkspaceId) {
+        const next = workspaces.find((w) => w.id !== id && !w.archived);
+        if (next) onSelect(next.id);
+      }
+    },
+    [workspaces, onUpdateMetadata, activeWorkspaceId, onSelect],
+  );
+
   // ── Save as layout preset from context menu (#329) ───────────────────────
   // The RIGHT-CLICKED workspace, not the active one, suggested under its own
   // name; the dialog captures the id, so nothing changes until Save.
@@ -438,6 +456,38 @@ export default function Sidebar({
     [workspaces, onClose],
   );
 
+  /** Plain section header (Pinned / Archived): no drag, no menu. */
+  const sectionHeader = (label: string, count: number, collapsed: boolean, onToggle: () => void) => (
+    <div className="sidebar__project-header" role="button" aria-expanded={!collapsed} onClick={onToggle}>
+      <span className="sidebar__project-chevron">{collapsed ? '▸' : '▾'}</span>
+      <span className="sidebar__project-name">{label}</span>
+      <span className="sidebar__project-count">{count}</span>
+    </div>
+  );
+  const PINNED_KEY = '\u0000pinned';
+  const pinnedCollapsed = collapsedProjects.includes(PINNED_KEY);
+  const renderRow = (ws: WorkspaceInfo) => (
+    <WorkspaceRow
+      key={ws.id}
+      workspace={ws}
+      isActive={ws.id === activeWorkspaceId}
+      onSelect={() => onSelect(ws.id)}
+      onClose={() => onClose(ws.id)}
+      onRename={(newTitle) => onRename(ws.id, newTitle)}
+      onContextMenu={(e) => handleContextMenu(e, ws.id)}
+      draggable
+      onDragStart={(e) => handleDragStart(e, ws.id)}
+      onDragOver={(e) => handleDragOver(e, ws.id)}
+      onDrop={(e) => handleDrop(e, ws.id)}
+      onDragEnd={handleDragEnd}
+      dropEdge={dropTarget?.id === ws.id ? dropTarget.edge : null}
+      hookActivity={hookActivity}
+      claudeActivity={claudeActivity}
+      agentStates={agentStates}
+      onFocusAgentPane={(paneId) => onFocusAgentPane?.(ws.id, paneId)}
+    />
+  );
+
   return (
     <div
       className="sidebar"
@@ -464,6 +514,12 @@ export default function Sidebar({
           if (e.button === 0 && e.target === e.currentTarget && !draggedId) onCreate();
         }}
       >
+        {pinnedList.length > 0 && (
+          <>
+            {sectionHeader(t('sidebar.pinnedSection'), pinnedList.length, pinnedCollapsed, () => toggleProject(PINNED_KEY))}
+            {pinnedList.filter((ws) => !pinnedCollapsed || ws.id === activeWorkspaceId).map(renderRow)}
+          </>
+        )}
         {groups.map((group) => {
           const collapsed = showHeaders && collapsedProjects.includes(sectionKey(group.project));
           return (
@@ -525,30 +581,16 @@ export default function Sidebar({
                 />
               )}
               {/* A collapsed section still shows the active workspace, so selecting never hides it. */}
-              {group.workspaces.filter((ws) => !collapsed || ws.id === activeWorkspaceId).map((ws) => (
-          <WorkspaceRow
-            key={ws.id}
-            workspace={ws}
-            isActive={ws.id === activeWorkspaceId}
-            onSelect={() => onSelect(ws.id)}
-            onClose={() => onClose(ws.id)}
-            onRename={(newTitle) => onRename(ws.id, newTitle)}
-            onContextMenu={(e) => handleContextMenu(e, ws.id)}
-            draggable
-            onDragStart={(e) => handleDragStart(e, ws.id)}
-            onDragOver={(e) => handleDragOver(e, ws.id)}
-            onDrop={(e) => handleDrop(e, ws.id)}
-            onDragEnd={handleDragEnd}
-            dropEdge={dropTarget?.id === ws.id ? dropTarget.edge : null}
-            hookActivity={hookActivity}
-            claudeActivity={claudeActivity}
-            agentStates={agentStates}
-            onFocusAgentPane={(paneId) => onFocusAgentPane?.(ws.id, paneId)}
-          />
-              ))}
+              {group.workspaces.filter((ws) => !collapsed || ws.id === activeWorkspaceId).map(renderRow)}
             </React.Fragment>
           );
         })}
+        {archivedList.length > 0 && (
+          <>
+            {sectionHeader(t('sidebar.archivedSection'), archivedList.length, !showArchived, () => setShowArchived((v) => !v))}
+            {archivedList.filter((ws) => showArchived || ws.id === activeWorkspaceId).map(renderRow)}
+          </>
+        )}
       </div>
 
       <div className="sidebar__footer">
@@ -574,7 +616,7 @@ export default function Sidebar({
           title={t('sidebar.openFolder')}
           aria-label={t('sidebar.openFolder')}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h3.879a1.5 1.5 0 0 1 1.06.44l1.122 1.12A.5.5 0 0 0 8.914 4H13.5A1.5 1.5 0 0 1 15 5.5v1H2V12l1.2-4.4A1 1 0 0 1 4.165 7H15.2a.8.8 0 0 1 .772 1.01l-1.2 4.4A1 1 0 0 1 13.808 13H2.5A1.5 1.5 0 0 1 1 11.5v-8z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>
         </button>
         <button
           className="sidebar__footer-btn"
@@ -582,21 +624,21 @@ export default function Sidebar({
           title={t('sidebar.newProject')}
           aria-label={t('sidebar.newProject')}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5v-9zM2.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.572-2.331-1.184C6.268 3.394 5.762 3 5.264 3H2.5zM8 6.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V11a.5.5 0 0 1-1 0V9.5H6a.5.5 0 0 1 0-1h1.5V7a.5.5 0 0 1 .5-.5z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7"/><path d="M14 17.5h7"/></svg>
         </button>
         <button
           className="sidebar__footer-btn"
           onClick={() => setSessionMenuMode(sessionMenuMode === 'save' ? null : 'save')}
           title={t('sidebar.saveSession', 'Save session')}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4.414A1 1 0 0 0 14.707 4L12 1.293A1 1 0 0 0 11.586 1H2zm0 1h1v3.5a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V2h.586L14 4.414V14H2V2zm3 0v3h5V2H5zm3 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
         </button>
         <button
           className="sidebar__footer-btn"
           onClick={() => setSessionMenuMode(sessionMenuMode === 'load' ? null : 'load')}
           title={t('sidebar.loadSession', 'Load session')}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0 1 15 5.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5v-9zM2.5 3a.5.5 0 0 0-.5.5V6h12v-.5a.5.5 0 0 0-.5-.5H9c-.964 0-1.71-.572-2.331-1.184C6.268 3.394 5.762 3 5.264 3H2.5zM14 7H2v5.5a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5V7z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
         </button>
         <NewWorkspaceButton
           onCreate={onCreate}
@@ -635,6 +677,7 @@ export default function Sidebar({
           workspace={workspaces.find((w) => w.id === contextMenu.workspaceId)!}
           onClose={closeContextMenu}
           onPin={handlePin}
+          onArchive={handleArchive}
           onRename={onRename}
           onSaveAsLayout={handleSaveAsLayout}
           onSetColor={handleSetColor}

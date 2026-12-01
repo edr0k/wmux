@@ -1306,6 +1306,7 @@ export default function App() {
             titleIsDefault: ws.titleIsDefault,
             customColor: ws.customColor,
             project: ws.project,
+        archived: ws.archived,
             pinned: ws.pinned,
             shell: ws.shell,
             cwd: ws.cwd, // issue #20 — restore so new terminals reopen in the workspace folder
@@ -1529,6 +1530,7 @@ export default function App() {
         titleIsDefault: ws.titleIsDefault,
         customColor: ws.customColor,
         project: ws.project,
+        archived: ws.archived,
         // Pinning is part of the layout the user arranged — the auto-save has
         // always kept it, so a named save must too (issue #145).
         pinned: ws.pinned,

@@ -12,6 +12,8 @@ interface WorkspaceContextMenuProps {
   workspace: WorkspaceInfo;
   onClose: () => void;
   onPin: (id: WorkspaceId) => void;
+  /** Fork: toggle `archived`. */
+  onArchive: (id: WorkspaceId) => void;
   onRename: (id: WorkspaceId, title: string) => void;
   /** Open the layout-preset naming dialog for this workspace (#329). */
   onSaveAsLayout: (id: WorkspaceId) => void;
@@ -55,6 +57,7 @@ export default function WorkspaceContextMenu({
   workspace,
   onClose,
   onPin,
+  onArchive,
   onRename,
   onSaveAsLayout,
   onSetColor,
@@ -174,6 +177,7 @@ export default function WorkspaceContextMenu({
     >
       {/* Pin / Unpin */}
       {item(workspace.pinned ? t('ctx.unpin') : t('ctx.pin'), () => onPin(workspaceId))}
+      {item(workspace.archived ? t('ctx.unarchive') : t('ctx.archive'), () => onArchive(workspaceId))}
 
       {/* Rename */}
       {renaming ? (

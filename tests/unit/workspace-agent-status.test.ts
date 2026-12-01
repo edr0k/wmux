@@ -77,13 +77,13 @@ describe('workspace status shares the roster state (#235)', () => {
       b: { agent: 'codex', state: 'idle' }, c: { agent: 'codex', state: 'idle' },
     } }));
     expectStatus('1/3 running', 'working', 'running');
-    expect(detail()).toEqual(['Running…', 'Idle', 'Idle']);
+    expect(detail()).toEqual([]); // fork: no session lines
     act(() => store.setState({ agentDetections: {
       a: { agent: 'codex', state: 'idle' },
       b: { agent: 'codex', state: 'idle' }, c: { agent: 'codex', state: 'idle' },
     } }));
     expectStatus('Idle', 'idle', 'idle');
-    expect(detail()).toEqual(['Idle', 'Idle', 'Idle']);
+    expect(detail()).toEqual([]);
   });
   it('removes released pi rows despite retained tool history and restores shell status', () => {
     const now = Date.now();
@@ -94,7 +94,7 @@ describe('workspace status shares the roster state (#235)', () => {
       hookActivity: { a: { lastTool: 'Edit', toolCount: 1, lastSeen: now } },
       claudeActivity: { b: { agents: [], lastTool: 'Bash', lastUpdate: now, isDone: false } },
     });
-    expect(container.querySelectorAll('.workspace-row__session')).toHaveLength(2);
+    expect(container.querySelectorAll('.workspace-row__session')).toHaveLength(0); // fork: no session lines
     update({ a: { state: 'unknown', sessionId: null }, b: { state: 'unknown', sessionId: null } });
     expect(container.querySelectorAll('.workspace-row__session')).toHaveLength(0);
     expectStatus('Running', 'running', 'running');
@@ -118,7 +118,7 @@ describe('workspace status shares the roster state (#235)', () => {
     } });
     render({ a: { state: 'unknown' } }, { shellState: 'running' });
     expect([...container.querySelectorAll('.workspace-row__sessions .workspace-row__agent-detail')]
-      .map(el => el.textContent)).toEqual(['reports no state', 'reports no state']);
+      .map(el => el.textContent)).toEqual([]); // fork: no session lines
     expect(container.querySelectorAll('.workspace-row__session--idle')).toHaveLength(0);
     expectStatus('Running', 'running', 'running');
   });
@@ -128,7 +128,7 @@ describe('workspace status shares the roster state (#235)', () => {
     render({ a: { state: 'working' } });
     expectStatus('1/2 running', 'working', 'running');
     expect([...container.querySelectorAll('.workspace-row__sessions .workspace-row__agent-detail')]
-      .map(el => el.textContent)).toEqual(['Running…', 'reports no state']);
+      .map(el => el.textContent)).toEqual([]);
   });
 
   it('updates the mounted row for a detected working remote tab without hook reports', () => {

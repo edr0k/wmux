@@ -526,6 +526,8 @@ export interface WorkspaceInfo {
   titleIsDefault?: boolean;
   customColor?: string;
   project?: string;
+  /** Fork: hidden from the project sections, listed under "Arquivados". */
+  archived?: boolean;
   /**
    * A pill set from outside via `wmux set-indicator`. In memory only: whoever
    * sets it sets it again on every launch, so a saved copy could only go stale.
@@ -717,6 +719,7 @@ export interface SavedSession {
     titleIsDefault?: boolean;
     customColor?: string;
     project?: string;
+    archived?: boolean;
     shell: string;
     cwd: string;
     // The POSIX/WSL directory, kept apart from `cwd` because a pwsh pane's
