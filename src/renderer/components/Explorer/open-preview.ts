@@ -9,6 +9,7 @@
 // second tab. A surface's type is fixed at creation, so switching types is a
 // close plus an add rather than an update; see the ordering note at that step.
 
+import { notebookToMarkdown } from '../../utils/notebook';
 import { useStore } from '../../store';
 import { findLeaf, getAllPaneIds } from '../../store/split-utils';
 import { recordOpenedMtime } from './opened-mtimes';
@@ -57,7 +58,8 @@ const MARKDOWN_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.text', '.rst
 function targetTypeFor(fileName: string): 'markdown' | 'code' {
   const dot = fileName.lastIndexOf('.');
   const ext = dot > 0 ? fileName.slice(dot).toLowerCase() : '';
-  return MARKDOWN_EXT.has(ext) ? 'markdown' : 'code';
+  // Fork: notebooks open as a rendered markdown view (utils/notebook.ts).
+  return MARKDOWN_EXT.has(ext) || ext === '.ipynb' ? 'markdown' : 'code';
 }
 
 /**
@@ -302,7 +304,8 @@ async function readForType(
   targetType: 'markdown' | 'code',
   opts: { surfaceId?: SurfaceId; relPath?: string },
 ): Promise<{ content: string; filePath: string; mtimeMs?: number } | { failure: PreviewOpenFailure }> {
-  const read = targetType === 'code'
+  const notebook = isNotebook(opts.relPath);
+  const read = targetType === 'code' || notebook
     ? await window.wmux.code.readFile(opts.surfaceId!, opts.relPath!)
     : await window.wmux.explorer.readMarkdown(opts.surfaceId!, opts.relPath!);
   if (!read) return { failure: 'read_failed' };
@@ -313,7 +316,12 @@ async function readForType(
         : (READ_ERROR_CODES[read.code] ?? 'read_failed'),
     };
   }
-  return read;
+  return notebook ? { ...read, content: notebookToMarkdown(read.content) } : read;
+}
+
+/** Fork: .ipynb files are read as text and shown converted to markdown. */
+function isNotebook(relPath: string | undefined): boolean {
+  return /\.ipynb$/i.test(relPath ?? '');
 }
 
 // ─── openOnce's phases ───────────────────────────────────────────────────────
@@ -466,9 +474,9 @@ function writeIntoSurface(
   }
   // fileName is REQUIRED: without it markdownFileName is not updated and the
   // tab keeps the previous file's label.
-  useStore.getState().setMarkdownContent(targetSurfaceId, read.content, {
-    filePath: read.filePath,
-    fileName,
-    mtimeMs: read.mtimeMs,
-  });
+  // A notebook view carries no filePath: saving the converted markdown in
+  // place would overwrite the .ipynb.
+  useStore.getState().setMarkdownContent(targetSurfaceId, read.content, isNotebook(opts.relPath)
+    ? { fileName }
+    : { filePath: read.filePath, fileName, mtimeMs: read.mtimeMs });
 }

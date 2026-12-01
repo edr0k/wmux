@@ -17,6 +17,7 @@
 // A separate Marked instance from renderMarkdown's, deliberately: that one
 // also renders the changelog, where "$5 and $10" is prose.
 
+import { highlightBlock, isKnownLanguage } from '../../utils/syntax-highlight';
 import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import { sanitizeMarkdownHtml, taskListExtension } from './markdown-utils';
 
@@ -176,7 +177,11 @@ doc.use({
   renderer: {
     code({ text, lang }: Tokens.Code) {
       const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
-      if (language !== 'mermaid') return false;
+      if (language !== 'mermaid') {
+        // Fork: highlighted code blocks (also what colours notebook cells).
+        if (!language || !isKnownLanguage(language)) return false;
+        return `<pre><code class="hljs language-${language}">${highlightBlock(text, language)}</code></pre>\n`;
+      }
       return `<div class="markdown-pane__mermaid" data-mermaid="">${escapeHtml(text)}</div>\n`;
     },
     image({ href, title, text, tokens }: Tokens.Image) {

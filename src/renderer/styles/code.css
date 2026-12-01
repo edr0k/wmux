@@ -199,3 +199,22 @@
      is clipped by the scroll container and shows on two edges only. */
   box-shadow: inset 0 0 0 1px rgba(var(--ui-overlay-rgb), 0.18);
 }
+
+/* Fork: syntax colours (highlight.js classes), shared by the code pane and
+   markdown code blocks. Background stays the pane's own. */
+.hljs-comment, .hljs-quote { color: #7f8c98; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag { color: #c678dd; }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-meta .hljs-string { color: #98c379; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #d19a66; }
+.hljs-title, .hljs-title.function_, .hljs-section { color: #61afef; }
+.hljs-title.class_, .hljs-type, .hljs-built_in { color: #e5c07b; }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-params { color: #e06c75; }
+.hljs-meta, .hljs-tag, .hljs-name { color: #56b6c2; }
+.hljs-deletion { color: #e06c75; }
+:root[data-ui-theme='light'] .hljs-comment, :root[data-ui-theme='light'] .hljs-quote { color: #6a737d; }
+:root[data-ui-theme='light'] .hljs-keyword, :root[data-ui-theme='light'] .hljs-literal { color: #a626a4; }
+:root[data-ui-theme='light'] .hljs-string, :root[data-ui-theme='light'] .hljs-regexp { color: #50a14f; }
+:root[data-ui-theme='light'] .hljs-number { color: #986801; }
+:root[data-ui-theme='light'] .hljs-title, :root[data-ui-theme='light'] .hljs-title.function_ { color: #4078f2; }
+:root[data-ui-theme='light'] .hljs-title.class_, :root[data-ui-theme='light'] .hljs-built_in, :root[data-ui-theme='light'] .hljs-type { color: #c18401; }
+:root[data-ui-theme='light'] .hljs-attr, :root[data-ui-theme='light'] .hljs-variable, :root[data-ui-theme='light'] .hljs-params { color: #e45649; }

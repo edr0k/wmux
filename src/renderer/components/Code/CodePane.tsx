@@ -41,6 +41,7 @@ import { findSurfaceOwner } from '../../store/split-utils';
 import type {
   ExplorerErrorCode, SplitNode, SurfaceId, SurfaceRef,
 } from '../../../shared/types';
+import { highlightLines, languageForFile } from '../../utils/syntax-highlight';
 import '../../styles/code.css';
 
 export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Element | null {
@@ -239,6 +240,13 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
   }, [commit]);
 
   const lines = useMemo(() => (content ?? '').split('\n'), [content]);
+  // Fork: syntax colours for known languages; escaped HTML from highlight.js.
+  const fileLabel = surface?.codeFileName ?? surface?.codeFilePath;
+  const htmlLines = useMemo(() => {
+    const lang = languageForFile(fileLabel);
+    if (!lang || !content || lines.length > SOURCE_VIRTUALIZE_THRESHOLD) return null;
+    try { return highlightLines(content, lang); } catch { return null; }
+  }, [content, fileLabel, lines.length]);
 
   // Render nothing while loading rather than a spinner: the explorer panel
   // makes the same choice, and a read of a local file is fast enough that a
@@ -389,7 +397,9 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
                 {/* The gutter is user-select:none in CSS, so dragging across
                     lines yields the code without the numbers mixed in. */}
                 <span className="code-pane__gutter">{index + 1}</span>
-                <span className="code-pane__text">{line || ' '}</span>
+                {htmlLines
+                  ? <span className="code-pane__text hljs" dangerouslySetInnerHTML={{ __html: htmlLines[index] || ' ' }} />
+                  : <span className="code-pane__text">{line || ' '}</span>}
               </div>
             ))}
           </div>
