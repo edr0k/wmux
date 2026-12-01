@@ -144,6 +144,8 @@ export const pt: Translation = {
   'sidebar.newProjectPlaceholder': 'Nome do projeto, Enter para criar',
   'sidebar.newWorkspaceInProject': 'Novo workspace no projeto',
   'sidebar.ungroupProject': 'Desagrupar (mantém os workspaces)',
+  'sidebar.deleteProject': 'Excluir projeto e fechar workspaces…',
+  'sidebar.deleteProjectConfirm': 'Excluir o projeto "{name}" e fechar seus {n} workspace(s)? Os terminais abertos serão encerrados.',
   'sidebar.newWorkspaceInFolder': 'Novo workspace em pasta…',
   'sidebar.setProjectFolder': 'Definir pasta do projeto…',
   'sidebar.clearProjectFolder': 'Limpar pasta do projeto',

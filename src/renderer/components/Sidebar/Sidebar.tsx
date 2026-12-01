@@ -544,6 +544,12 @@ export default function Sidebar({
                     updateSavedProjects((cur) => cur.filter((p) => p !== group.project));
                     if (group.project !== null) setProjectFolder(group.project, null);
                   }}
+                  onDelete={() => {
+                    // Direct closeWorkspace: the user already confirmed once for the whole project.
+                    group.workspaces.forEach((w) => useStore.getState().closeWorkspace(w.id));
+                    updateSavedProjects((cur) => cur.filter((p) => p !== group.project));
+                    if (group.project !== null) setProjectFolder(group.project, null);
+                  }}
                   folder={group.project !== null ? projectFolders[group.project] : undefined}
                   onPickFolder={() => {
                     const name = group.project;

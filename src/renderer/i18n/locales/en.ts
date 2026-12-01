@@ -224,6 +224,8 @@ export const en = {
   'sidebar.newProjectPlaceholder': 'Project name, Enter to create',
   'sidebar.newWorkspaceInProject': 'New Workspace in Project',
   'sidebar.ungroupProject': 'Ungroup (keep workspaces)',
+  'sidebar.deleteProject': 'Delete Project and Close Workspaces…',
+  'sidebar.deleteProjectConfirm': 'Delete project "{name}" and close its {n} workspace(s)? Open terminals will be ended.',
   'sidebar.newWorkspaceInFolder': 'New Workspace in Folder…',
   'sidebar.setProjectFolder': 'Set Project Folder…',
   'sidebar.clearProjectFolder': 'Clear Project Folder',

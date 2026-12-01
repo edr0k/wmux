@@ -15,6 +15,8 @@ interface ProjectHeaderProps {
   onCreateHere: () => void;
   /** Take every workspace out of this project. */
   onUngroup: () => void;
+  /** Fork: close every workspace of this project and forget the project. */
+  onDelete: () => void;
   /** Folder new workspaces of this project open in, if set. */
   folder?: string;
   onPickFolder: () => void;
@@ -33,7 +35,7 @@ interface ProjectHeaderProps {
 }
 
 export default function ProjectHeader({
-  project, count, unread, collapsed, onToggle, onRename, onCreateHere, onUngroup,
+  project, count, unread, collapsed, onToggle, onRename, onCreateHere, onUngroup, onDelete,
   folder, onPickFolder, onClearFolder, onCreateInFolder, dropActive, drag,
 }: ProjectHeaderProps) {
   const t = useT();
@@ -135,6 +137,9 @@ export default function ProjectHeader({
           {menuItem(t('sidebar.renameProjectAction'), () => setEditing(project))}
           <div className="ctx-menu__separator" />
           {menuItem(t('sidebar.ungroupProject'), onUngroup)}
+          {menuItem(t('sidebar.deleteProject'), () => {
+            if (window.confirm(t('sidebar.deleteProjectConfirm').replace('{name}', label).replace('{n}', String(count)))) onDelete();
+          })}
         </div>,
         document.body,
       )}

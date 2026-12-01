@@ -106,6 +106,19 @@
   padding: 8px;
   border-top: 1px solid rgba(var(--ui-overlay-rgb), 0.06);
   position: relative;
+  /* Fork: icons and a compact `+ ▴` share one row instead of a full-width `+` bar. */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sidebar__footer .sidebar__new-group {
+  width: auto;
+  margin-left: auto;
+}
+.sidebar__footer .sidebar__new-group .sidebar__new-btn {
+  flex: none;
+  padding: 3px 10px;
+  font-size: calc(14px * var(--sidebar-text-scale, 1));
 }
 
 .sidebar__new-btn {
