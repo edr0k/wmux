@@ -918,6 +918,8 @@ export const IPC_CHANNELS = {
   SYSTEM_GET_CONTEXT_MENU: 'system:getContextMenu',
   SYSTEM_SET_CONTEXT_MENU: 'system:setContextMenu',
   SYSTEM_GET_SHOULD_USE_DARK_COLORS: 'system:getShouldUseDarkColors',
+  // Fork: plan usage meter.
+  SYSTEM_GET_USAGE: 'system:getUsage',
   // Windows shell icon cache (issues #137/#226): the Explorer restart behind a
   // native confirm, and the once-per-update "your taskbar may lag" notice.
   SYSTEM_REFRESH_ICON_CACHE: 'system:refreshIconCache',
@@ -1236,4 +1238,17 @@ export interface KeepAwakeState {
   isActive: boolean;
   preventDisplaySleep: boolean;
   blockerType: 'prevent-app-suspension' | 'prevent-display-sleep';
+}
+
+/** Fork: one rate-limit window of a provider's plan (resetsAt in epoch seconds). */
+export interface UsageWindow {
+  usedPercent: number;
+  resetsAt: number | null;
+}
+
+/** Fork: current plan usage for one provider, as shown in the titlebar. */
+export interface ProviderUsage {
+  provider: 'claude' | 'codex';
+  windows: Array<UsageWindow & { label: string }>;
+  updatedAt: number;
 }

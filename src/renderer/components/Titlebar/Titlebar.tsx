@@ -9,6 +9,7 @@ import React from 'react';
 import logoSrc from '../../../../resources/icons/icon.svg';
 import NotificationBell from './NotificationBell';
 import UpdateBadge from './UpdateBadge';
+import UsageMeter from './UsageMeter';
 import KeepAwakeMenu from './KeepAwakeMenu';
 import DictationButton from './DictationButton';
 import { IconSettings, IconPixelAgent, IconFocus, IconFolder, IconSidebar, IconGitBranch, IconBrowser } from './icons';
@@ -162,6 +163,7 @@ export default function Titlebar({
       </div>
       <span className="titlebar__title">{title ?? ''}</span>
       <div className="titlebar__actions">
+        <UsageMeter />
         <UpdateBadge />
         {dictationEnabled && <DictationButton surfaceId={dictationSurfaceId} />}
         <KeepAwakeMenu />

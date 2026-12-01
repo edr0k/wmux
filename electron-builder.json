@@ -50,6 +50,7 @@
     { "from": "src/shell-integration", "to": "shell-integration" },
     { "from": "dist/cli/wmux.js", "to": "cli/wmux.js" },
     { "from": "dist/cli/wmux-hook.js", "to": "cli/wmux-hook.js" },
+    { "from": "dist/cli/wmux-statusline.js", "to": "cli/wmux-statusline.js" },
     { "from": "dist/cli/wmux-codex.js", "to": "cli/wmux-codex.js" },
     { "from": "dist/cli/codex-relay.js", "to": "cli/codex-relay.js" },
     { "from": "dist/cli/codex-session-tracker.js", "to": "cli/codex-session-tracker.js" },

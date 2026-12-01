@@ -21,6 +21,7 @@
  *  - the `chrome-devtools` MCP entry in `~/.claude/settings.json`, which goes
  *    to `~/.claude.json` instead (#237) — see `getClaudeConfigPath` below.
  */
+import { applyWmuxStatusLine, removeWmuxStatusLine } from './usage';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -579,7 +580,8 @@ export function ensureClaudeHooks(): void {
     let settings: any;
     try { settings = JSON.parse(raw); } catch { return; }
 
-    const updated = applyWmuxHooks(settings, getHookScriptPath());
+    const statusLineScript = getHookScriptPath().replace(/wmux-hook\.js$/, 'wmux-statusline.js');
+    const updated = applyWmuxStatusLine(applyWmuxHooks(settings, getHookScriptPath()), statusLineScript);
     fs.writeFileSync(settingsPath, JSON.stringify(updated, null, 2), 'utf-8');
     console.log(`[wmux] Configured ${WMUX_HOOK_EVENTS.join('/')} hooks in ~/.claude/settings.json`);
   } catch (err) {
@@ -596,7 +598,7 @@ export function removeClaudeHooks(): void {
     let settings: any;
     try { settings = JSON.parse(raw); } catch { return; }
 
-    const updated = removeWmuxHooks(settings);
+    const updated = removeWmuxStatusLine(removeWmuxHooks(settings));
     // Compare before writing: on every launch after a decline this function runs
     // again, and rewriting an unchanged file would keep bumping its mtime for no
     // reason (and race anyone else editing it).

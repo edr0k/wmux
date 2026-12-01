@@ -125,6 +125,7 @@ contextBridge.exposeInMainWorld('wmux', {
         ok: boolean; enabled: boolean; error?: string;
       }>,
     getShouldUseDarkColors: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_SHOULD_USE_DARK_COLORS) as Promise<boolean>,
+    getUsage: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_USAGE),
     onNativeThemeUpdated: (callback: (shouldUseDarkColors: boolean) => void) => {
       const handler = (_event: any, shouldUseDarkColors: boolean) => callback(shouldUseDarkColors);
       ipcRenderer.on(IPC_CHANNELS.SYSTEM_NATIVE_THEME_UPDATED, handler);
