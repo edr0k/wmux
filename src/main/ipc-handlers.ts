@@ -1,5 +1,6 @@
 import { ipcMain, BrowserWindow, clipboard, shell, dialog, app, nativeTheme, webContents } from 'electron';
 import { readUsage } from './usage';
+import { listRoutines } from './routines';
 import { nextZoomFactor } from './zoom-factor';
 import { syncTitleBarOverlay } from './titlebar-overlay';
 import { registerDictationIpc } from './chatgpt-dictation-ipc';
@@ -761,6 +762,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
   // when the user flips it in Windows Settings while wmux is running.
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_SHOULD_USE_DARK_COLORS, () => nativeTheme.shouldUseDarkColors);
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_USAGE, () => readUsage());
+  ipcMain.handle(IPC_CHANNELS.SYSTEM_LIST_ROUTINES, () => listRoutines());
   nativeTheme.on('updated', () => {
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) {

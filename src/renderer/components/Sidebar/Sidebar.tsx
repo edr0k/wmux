@@ -9,6 +9,7 @@ import NewWorkspaceButton from './NewWorkspaceButton';
 import NewWorktreeModal from './NewWorktreeModal';
 import OrchestrationPanel from './OrchestrationPanel';
 import AgentRosterBanner from './AgentRosterBanner';
+import RoutinesSection from './RoutinesSection';
 import ProjectHeader from './ProjectHeader';
 import { groupWorkspacesByProject, moveProject, projectNames, projectOf } from './project-groups';
 import type { AgentRosterEntry } from '../../store/agent-rollup';
@@ -585,6 +586,7 @@ export default function Sidebar({
             </React.Fragment>
           );
         })}
+        <RoutinesSection />
         {archivedList.length > 0 && (
           <>
             {sectionHeader(t('sidebar.archivedSection'), archivedList.length, !showArchived, () => setShowArchived((v) => !v))}

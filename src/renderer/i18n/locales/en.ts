@@ -193,6 +193,8 @@ export const en = {
   'ctx.archive': 'Archive Workspace',
   'ctx.unarchive': 'Unarchive Workspace',
   'sidebar.pinnedSection': 'Pinned',
+  'sidebar.routinesSection': 'Routines',
+  'sidebar.routinePaused': 'paused',
   'sidebar.archivedSection': 'Archived',
   'ctx.rename': 'Rename Workspace…',
   'ctx.saveAsLayout': 'Save as Layout Preset…',

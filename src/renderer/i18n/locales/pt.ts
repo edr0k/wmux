@@ -117,6 +117,8 @@ export const pt: Translation = {
   'ctx.archive': 'Arquivar espaço de trabalho',
   'ctx.unarchive': 'Desarquivar espaço de trabalho',
   'sidebar.pinnedSection': 'Fixados',
+  'sidebar.routinesSection': 'Rotinas',
+  'sidebar.routinePaused': 'pausada',
   'sidebar.archivedSection': 'Arquivados',
   'ctx.rename': 'Renomear espaço de trabalho…',
   'ctx.color': 'Cor do espaço de trabalho',

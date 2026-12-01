@@ -920,6 +920,7 @@ export const IPC_CHANNELS = {
   SYSTEM_GET_SHOULD_USE_DARK_COLORS: 'system:getShouldUseDarkColors',
   // Fork: plan usage meter.
   SYSTEM_GET_USAGE: 'system:getUsage',
+  SYSTEM_LIST_ROUTINES: 'system:listRoutines',
   // Windows shell icon cache (issues #137/#226): the Explorer restart behind a
   // native confirm, and the once-per-update "your taskbar may lag" notice.
   SYSTEM_REFRESH_ICON_CACHE: 'system:refreshIconCache',
@@ -1251,4 +1252,19 @@ export interface ProviderUsage {
   provider: 'claude' | 'codex';
   windows: Array<UsageWindow & { label: string }>;
   updatedAt: number;
+}
+
+/** Fork: a scheduled routine configured on this PC (Claude Desktop or Codex). */
+export interface RoutineInfo {
+  provider: 'claude' | 'codex';
+  id: string;
+  name: string;
+  description?: string;
+  /** Human-readable schedule, when the source file has one. */
+  schedule?: string;
+  paused?: boolean;
+  /** Backing markdown file, when there is one (Claude's SKILL.md). */
+  filePath?: string;
+  /** Markdown shown when the routine is opened. */
+  detail: string;
 }

@@ -1642,3 +1642,27 @@
   border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
+
+/* Fork: Rotinas section (RoutinesSection.tsx). */
+.sidebar__routine {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 6px;
+  padding: 5px 10px 5px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.sidebar__routine:hover { background: var(--ui-bg-3); }
+.sidebar__routine--paused { opacity: 0.6; }
+.sidebar__routine-name {
+  font-size: calc(12px * var(--sidebar-text-scale, 1));
+  color: var(--ui-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar__routine-meta {
+  font-size: calc(10.5px * var(--sidebar-text-scale, 1));
+  color: var(--ui-text-muted);
+}
