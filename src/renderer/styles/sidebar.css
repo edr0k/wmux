@@ -225,7 +225,8 @@
   background: color-mix(in srgb, var(--row-accent) 15%, transparent);
 }
 
-.workspace-row--fill {
+.workspace-row--fill,
+.workspace-row--fill:hover { /* Fork: hover must not drop the fill, or the dark title vanishes on dark bg. */
   background: var(--row-accent);
   box-shadow: none;
 }

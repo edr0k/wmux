@@ -25,21 +25,28 @@ export function removeWmuxStatusLine(settings: any): any {
   return rest;
 }
 
-/** A window whose reset time has passed is no longer the current usage. */
-function live(w: UsageWindow | null | undefined, nowSec: number): UsageWindow | null {
-  if (!w || typeof w.usedPercent !== 'number') return null;
-  if (typeof w.resetsAt === 'number' && w.resetsAt < nowSec) return null;
-  return w;
+type Labeled = UsageWindow & { label: string };
+const expired = (w: Labeled, nowSec: number) => typeof w.resetsAt === 'number' && w.resetsAt < nowSec;
+
+/**
+ * A window whose reset time has passed now reads 0% (its usage restarted), so
+ * the 5h meter does not vanish between sessions. When every window has reset,
+ * the reading is just stale and the provider is hidden.
+ */
+function current(ws: Array<Labeled | null>, nowSec: number): Labeled[] {
+  const valid = ws.filter((w): w is Labeled => !!w && typeof w.usedPercent === 'number');
+  if (valid.every((w) => expired(w, nowSec))) return [];
+  return valid.map((w) => (expired(w, nowSec) ? { label: w.label, usedPercent: 0, resetsAt: null } : w));
 }
 
 function readClaude(nowSec: number): ProviderUsage | null {
   try {
     const file = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'wmux', 'usage', 'claude.json');
     const d = JSON.parse(fs.readFileSync(file, 'utf-8'));
-    const windows = [
-      { label: '5h', ...live(d.fiveHour, nowSec) },
-      { label: '7d', ...live(d.sevenDay, nowSec) },
-    ].filter((w): w is UsageWindow & { label: string } => typeof w.usedPercent === 'number');
+    const windows = current([
+      d.fiveHour ? { label: '5h', ...d.fiveHour } : null,
+      d.sevenDay ? { label: '7d', ...d.sevenDay } : null,
+    ], nowSec);
     return windows.length ? { provider: 'claude', windows, updatedAt: d.updatedAt ?? 0 } : null;
   } catch { return null; }
 }
@@ -70,10 +77,9 @@ export function parseCodexRateLimits(text: string, nowSec: number): ProviderUsag
         if (!w || typeof w.used_percent !== 'number') return null;
         const mins = Number(w.window_minutes) || 0;
         const label = mins >= 1440 ? `${Math.round(mins / 1440)}d` : `${Math.round(mins / 60)}h`;
-        const win = live({ usedPercent: w.used_percent, resetsAt: typeof w.resets_at === 'number' ? w.resets_at : null }, nowSec);
-        return win ? { label, ...win } : null;
+        return { label, usedPercent: w.used_percent, resetsAt: typeof w.resets_at === 'number' ? w.resets_at : null };
       };
-      const windows = [toWindow(rl.primary), toWindow(rl.secondary)].filter((w): w is UsageWindow & { label: string } => !!w);
+      const windows = current([toWindow(rl.primary), toWindow(rl.secondary)], nowSec);
       const ts = Date.parse(JSON.parse(lines[i])?.timestamp ?? '') || 0;
       return windows.length ? { provider: 'codex', windows, updatedAt: ts } : null;
     } catch { /* skip a torn line */ }
