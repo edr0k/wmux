@@ -6,6 +6,7 @@ import SidebarResizeHandle from './SidebarResizeHandle';
 import WorkspaceContextMenu from './WorkspaceContextMenu';
 import SessionMenu from './SessionMenu';
 import NewWorkspaceButton from './NewWorkspaceButton';
+import type { LoginChoice } from './LoginSubmenu';
 import NewWorktreeModal from './NewWorktreeModal';
 import OrchestrationPanel from './OrchestrationPanel';
 import AgentRosterBanner from './AgentRosterBanner';
@@ -119,6 +120,30 @@ export default function Sidebar({
     const { [name]: _old, ...rest } = useStore.getState().sidebarPrefs.projectFolders ?? {};
     useStore.getState().setSidebarPrefs({ projectFolders: folder ? { ...rest, [name]: folder } : rest });
   }, []);
+  // Fork: login profiles (see src/main/logins.ts).
+  const logins = useStore((s) => s.sidebarPrefs.logins) ?? [];
+  const projectLogins = useStore((s) => s.sidebarPrefs.projectLogins) ?? {};
+  const setProjectLogin = useCallback((name: string, login: string | null) => {
+    const { [name]: _old, ...rest } = useStore.getState().sidebarPrefs.projectLogins ?? {};
+    useStore.getState().setSidebarPrefs({ projectLogins: login ? { ...rest, [name]: login } : rest });
+  }, []);
+  const addLogin = useCallback((name: string) => {
+    const cur = useStore.getState().sidebarPrefs.logins ?? [];
+    if (!cur.includes(name)) useStore.getState().setSidebarPrefs({ logins: [...cur, name] });
+  }, []);
+  const projectLoginChoices = (project: string): LoginChoice[] => [
+    { key: '', label: t('sidebar.loginSystem'), selected: !projectLogins[project], pick: () => setProjectLogin(project, null) },
+    ...logins.map((l) => ({ key: l, label: l, selected: projectLogins[project] === l, pick: () => setProjectLogin(project, l) })),
+  ];
+  const workspaceLoginChoices = (ws: WorkspaceInfo): LoginChoice[] => {
+    const inherited = ws.project ? projectLogins[ws.project] : undefined;
+    return [
+      { key: ':inherit', label: `${t('sidebar.loginInherit')} (${inherited ?? t('sidebar.loginSystem')})`, selected: ws.login === undefined, pick: () => onUpdateMetadata(ws.id, { login: undefined }) },
+      { key: ':system', label: t('sidebar.loginSystem'), selected: ws.login === '', pick: () => onUpdateMetadata(ws.id, { login: '' }) },
+      ...logins.map((l) => ({ key: l, label: l, selected: ws.login === l, pick: () => onUpdateMetadata(ws.id, { login: l }) })),
+    ];
+  };
+
   /** Native folder picker; null when cancelled. */
   const pickFolder = async (): Promise<string | null> => {
     const res = await window.wmux?.system?.pickFolder?.();
@@ -550,6 +575,9 @@ export default function Sidebar({
                     updateSavedProjects((cur) => cur.filter((p) => p !== group.project));
                     if (group.project !== null) setProjectFolder(group.project, null);
                   }}
+                  login={group.project !== null ? projectLogins[group.project] : undefined}
+                  loginChoices={group.project !== null ? projectLoginChoices(group.project) : []}
+                  onCreateLogin={(name) => { addLogin(name); if (group.project !== null) setProjectLogin(group.project, name); }}
                   folder={group.project !== null ? projectFolders[group.project] : undefined}
                   onPickFolder={() => {
                     const name = group.project;
@@ -699,6 +727,8 @@ export default function Sidebar({
           onMarkUnread={handleMarkUnread}
           projects={projectNames(workspaces, savedProjects)}
           onSetProject={handleSetProject}
+          loginChoices={workspaceLoginChoices(workspaces.find((w) => w.id === contextMenu.workspaceId)!)}
+          onCreateLogin={(name) => { addLogin(name); onUpdateMetadata(contextMenu.workspaceId, { login: name }); }}
         />
       )}
 

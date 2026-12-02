@@ -122,6 +122,7 @@ import {
 import { SURFACE_ID_RE, type AgentSession } from './agent-browser-session';
 import { createAgentBrowserViewer } from './agent-browser-viewer';
 import { resolveSurfaceEnv } from './surface-env';
+import { loginEnv } from './logins';
 import { readGuestHistory } from './browser-history-restore';
 
 // Claimed at module load, before anything can spawn a PTY, so the candidate
@@ -601,7 +602,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
         cwd: options.cwd || process.env.USERPROFILE || 'C:\\',
         // A renderer's env is a surface's (#284): valid keys only, never a
         // WMUX_* identity key, `${env:NAME}` resolved here and only here.
-        env: resolveSurfaceEnv(options?.env, process.env),
+        env: { ...resolveSurfaceEnv(options?.env, process.env), ...loginEnv(options?.login) },
       };
       const created = ptyManager.create(resolvedOptions);
       const id = created.id;

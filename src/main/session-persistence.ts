@@ -38,6 +38,7 @@ export interface SessionData {
       customColor?: string;
       project?: string;
       archived?: boolean;
+      login?: string;
       pinned: boolean;
       shell: string;
       cwd?: string; // last reported working dir — restored so new terminals reopen here (issue #20)
@@ -173,6 +174,7 @@ export function backupAutoSession(previousVersion: string): AutoSessionBackup | 
         customColor: w.customColor,
         project: w.project,
         archived: w.archived,
+        login: w.login,
         pinned: !!w.pinned,
         shell: w.shell,
         cwd: w.cwd || '',
@@ -497,6 +499,7 @@ export function writeSessionSnapshot(data: SessionData, at: number = Date.now())
         customColor: w.customColor,
         project: w.project,
         archived: w.archived,
+        login: w.login,
         pinned: !!w.pinned,
         shell: w.shell,
         cwd: w.cwd || '',

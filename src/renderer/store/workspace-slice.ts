@@ -195,6 +195,7 @@ export const createWorkspaceSlice: StateCreator<WorkspaceSlice> = (set, get) => 
       customColor: options.customColor,
       project: options.project,
       archived: options.archived,
+      login: options.login,
       gitBranch: options.gitBranch,
       gitDirty: options.gitDirty,
       cwd: options.cwd,
@@ -367,6 +368,7 @@ export const createWorkspaceSlice: StateCreator<WorkspaceSlice> = (set, get) => 
       customColor: config.customColor,
       project: config.project,
       archived: config.archived,
+      login: config.login,
       cwd: config.cwd,
       // Same seed as createWorkspace, which is what repairs a session saved
       // before this field existed: its workspaces come back with `cwd` already

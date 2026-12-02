@@ -471,6 +471,10 @@ export interface SidebarPrefs {
   projects: string[];
   /** Folder a project's new workspaces open in, by project name. */
   projectFolders: Record<string, string>;
+  /** Fork: login profiles (Claude/gh/Codex/gcloud config dirs), by name. */
+  logins: string[];
+  /** Fork: login profile a project's terminals start with, by project name. */
+  projectLogins: Record<string, string>;
 }
 
 export const SIDEBAR_TEXT_SCALE_MIN = 90;
@@ -502,6 +506,8 @@ export const DEFAULT_SIDEBAR_PREFS: SidebarPrefs = {
   collapsedProjects: [],
   projects: [],
   projectFolders: {},
+  logins: [],
+  projectLogins: {},
 };
 
 // ─── Workspace settings ───────────────────────────────────────────────────────

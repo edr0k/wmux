@@ -1680,3 +1680,11 @@
   font-size: calc(10.5px * var(--sidebar-text-scale, 1));
   color: var(--ui-text-muted);
 }
+
+/* Fork: login profile chip on a project header. */
+.sidebar__project-login {
+  font-size: calc(10px * var(--sidebar-text-scale, 1));
+  color: rgba(var(--ui-accent-rgb), 0.8);
+  margin-left: 4px;
+  white-space: nowrap;
+}

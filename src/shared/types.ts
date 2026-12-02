@@ -528,6 +528,8 @@ export interface WorkspaceInfo {
   project?: string;
   /** Fork: hidden from the project sections, listed under "Arquivados". */
   archived?: boolean;
+  /** Fork: login profile override; undefined inherits the project, '' forces the system login. */
+  login?: string;
   /**
    * A pill set from outside via `wmux set-indicator`. In memory only: whoever
    * sets it sets it again on every launch, so a saved copy could only go stale.
@@ -720,6 +722,7 @@ export interface SavedSession {
     customColor?: string;
     project?: string;
     archived?: boolean;
+    login?: string;
     shell: string;
     cwd: string;
     // The POSIX/WSL directory, kept apart from `cwd` because a pwsh pane's

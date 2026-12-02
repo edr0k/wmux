@@ -571,9 +571,8 @@ export function getHookScriptPath(): string {
  * Uses absolute CLI paths (not env var). Never touches non-wmux hook entries
  * (issue #53): existing user hooks in each array are preserved.
  */
-export function ensureClaudeHooks(): void {
+export function ensureClaudeHooks(settingsPath = getSettingsPath()): void {
   try {
-    const settingsPath = getSettingsPath();
     if (!fs.existsSync(settingsPath)) return;
 
     const raw = fs.readFileSync(settingsPath, 'utf-8');

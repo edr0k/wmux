@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { useT } from '../../i18n';
+import LoginSubmenu, { type LoginChoice } from './LoginSubmenu';
 
 interface ProjectHeaderProps {
   /** null = the "No project" section. */
@@ -17,6 +18,10 @@ interface ProjectHeaderProps {
   onUngroup: () => void;
   /** Fork: close every workspace of this project and forget the project. */
   onDelete: () => void;
+  /** Fork: login profile of this project's terminals, if set. */
+  login?: string;
+  loginChoices: LoginChoice[];
+  onCreateLogin: (name: string) => void;
   /** Folder new workspaces of this project open in, if set. */
   folder?: string;
   onPickFolder: () => void;
@@ -36,7 +41,7 @@ interface ProjectHeaderProps {
 
 export default function ProjectHeader({
   project, count, unread, collapsed, onToggle, onRename, onCreateHere, onUngroup, onDelete,
-  folder, onPickFolder, onClearFolder, onCreateInFolder, dropActive, drag,
+  login, loginChoices, onCreateLogin, folder, onPickFolder, onClearFolder, onCreateInFolder, dropActive, drag,
 }: ProjectHeaderProps) {
   const t = useT();
   const [editing, setEditing] = useState<string | null>(null);
@@ -110,6 +115,7 @@ export default function ProjectHeader({
       ) : (
         <span className="sidebar__project-name">{label}</span>
       )}
+      {login && <span className="sidebar__project-login" title={t('sidebar.loginHint')}>@{login}</span>}
       <span className="sidebar__project-count">{count}</span>
       {collapsed && unread > 0 && <span className="sidebar__project-unread">{unread}</span>}
       {project !== null && (
@@ -135,6 +141,7 @@ export default function ProjectHeader({
           {menuItem(t('sidebar.setProjectFolder'), onPickFolder)}
           {folder && menuItem(t('sidebar.clearProjectFolder'), onClearFolder)}
           {menuItem(t('sidebar.renameProjectAction'), () => setEditing(project))}
+          <LoginSubmenu choices={loginChoices} onCreate={onCreateLogin} onDone={() => setMenu(null)} />
           <div className="ctx-menu__separator" />
           {menuItem(t('sidebar.ungroupProject'), onUngroup)}
           {menuItem(t('sidebar.deleteProject'), () => {

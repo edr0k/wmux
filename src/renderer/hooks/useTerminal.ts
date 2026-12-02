@@ -12,6 +12,7 @@ import { useStore } from '../store';
 import { useT } from '../i18n';
 import type { Translator } from '../i18n/core';
 import { collectActiveTerminalSurfaceIds, findSurfaceOwner } from '../store/split-utils';
+import { loginFor } from '../utils/login-profile';
 import { fireNotification } from '../utils/notifications';
 import { paneFontSize } from '../utils/wheel-zoom';
 import { SplitNode, SurfaceId, ThemeConfig, type InsertionResult } from '../../shared/types';
@@ -1945,6 +1946,13 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
     // `%VAR%` are expanded in the main process by resolveSpawnCwd.
     const effectiveCwd = withPreference(cwd, useStore.getState().workspacePrefs.defaultCwd);
 
+    // Fork: the workspace's (or its project's) login profile, read at spawn time.
+    const spawnLogin = () => {
+      const st = useStore.getState();
+      const owner = surfaceId ? findSurfaceOwner(st.workspaces, surfaceId as SurfaceId) : null;
+      return loginFor(st.workspaces.find((w) => w.id === owner?.workspaceId), st.sidebarPrefs.projectLogins);
+    };
+
     connectTerminalWithHistory({
       terminal, surfaceId, bridge: window.wmux?.terminalHistory, hold: replayHold,
       signal: preparation.signal, isCurrent, events: window.wmux.pty,
@@ -1975,7 +1983,7 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
         }) : startupCommandsRef.current;
         return window.wmux.pty.create({ shell: effectiveShell, cwd: effectiveCwd,
           env: envRef.current ?? {}, surfaceId, startupCommands: spawnCommands, cols, rows,
-          conptyInheritCursor: inheritCursor }) as
+          conptyInheritCursor: inheritCursor, login: spawnLogin() }) as
           Promise<{ id: string; shell: string; launchShell: string; reused: boolean; shellFallbackFrom?: string }>;
       },
       captureCompleted: () => ({ text: serializeRemountSnapshot(serializeAddon), cols: terminal.cols, rows: terminal.rows }),

@@ -4,6 +4,7 @@ import { WorkspaceInfo, WorkspaceId } from '../../../shared/types';
 import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
 import { useWorkspaceLabel } from '../SplitPane/use-osc-title';
+import LoginSubmenu, { type LoginChoice } from './LoginSubmenu';
 
 interface WorkspaceContextMenuProps {
   x: number;
@@ -29,6 +30,9 @@ interface WorkspaceContextMenuProps {
   /** Existing project names, for the Project submenu. */
   projects: string[];
   onSetProject: (id: WorkspaceId, project: string | null) => void;
+  /** Fork: login profile choices for this workspace. */
+  loginChoices: LoginChoice[];
+  onCreateLogin: (name: string) => void;
 }
 
 const COLOR_PRESETS: Array<{ labelKey: TranslationKey; fallback: string; value: string }> = [
@@ -71,6 +75,8 @@ export default function WorkspaceContextMenu({
   onMarkUnread,
   projects,
   onSetProject,
+  loginChoices,
+  onCreateLogin,
 }: WorkspaceContextMenuProps) {
   const t = useT();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -309,6 +315,8 @@ export default function WorkspaceContextMenu({
           </div>
         )}
       </div>
+
+      <LoginSubmenu choices={loginChoices} onCreate={onCreateLogin} onDone={onClose} />
 
       <div className="ctx-menu__separator" />
 
