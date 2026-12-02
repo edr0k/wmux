@@ -924,6 +924,11 @@ export const IPC_CHANNELS = {
   // Fork: plan usage meter.
   SYSTEM_GET_USAGE: 'system:getUsage',
   SYSTEM_LIST_ROUTINES: 'system:listRoutines',
+  ROUTINES_SAVE: 'routines:save',
+  ROUTINES_DELETE: 'routines:delete',
+  ROUTINES_RUN_NOW: 'routines:runNow',
+  ROUTINES_SET_CODEX_PAUSED: 'routines:setCodexPaused',
+  ROUTINE_FIRE: 'routines:fire',
   // Windows shell icon cache (issues #137/#226): the Explorer restart behind a
   // native confirm, and the once-per-update "your taskbar may lag" notice.
   SYSTEM_REFRESH_ICON_CACHE: 'system:refreshIconCache',
@@ -1258,8 +1263,31 @@ export interface ProviderUsage {
 }
 
 /** Fork: a scheduled routine configured on this PC (Claude Desktop or Codex). */
+/** Fork: a routine wmux schedules and runs itself (src/main/wmux-routines.ts). */
+export interface WmuxRoutine {
+  id: string;
+  name: string;
+  prompt: string;
+  agent: 'claude' | 'codex';
+  enabled: boolean;
+  /** 'HH:MM', local time. */
+  times: string[];
+  /** 0 = Sunday … 6; empty = every day. */
+  days: number[];
+  /** 'new' opens a fresh workspace per run; 'workspace' adds a pane to the one titled workspaceTitle. */
+  target: 'new' | 'workspace';
+  project?: string;
+  cwd?: string;
+  workspaceTitle?: string;
+  lastRun?: number;
+}
+
 export interface RoutineInfo {
-  provider: 'claude' | 'codex';
+  provider: 'wmux' | 'claude' | 'codex';
+  /** wmux routines: the editable definition. */
+  routine?: WmuxRoutine;
+  /** Claude/Codex: what "import into wmux" copies. */
+  importable?: Pick<WmuxRoutine, 'name' | 'prompt' | 'agent' | 'times' | 'days' | 'cwd'>;
   id: string;
   name: string;
   description?: string;

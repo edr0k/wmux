@@ -1,6 +1,7 @@
 import { ipcMain, BrowserWindow, clipboard, shell, dialog, app, nativeTheme, webContents } from 'electron';
 import { readUsage } from './usage';
-import { listRoutines } from './routines';
+import { listRoutines, setCodexPaused } from './routines';
+import { deleteRoutine, fireRoutine, startRoutineScheduler, upsertRoutine, type RoutineFire } from './wmux-routines';
 import { nextZoomFactor } from './zoom-factor';
 import { syncTitleBarOverlay } from './titlebar-overlay';
 import { registerDictationIpc } from './chatgpt-dictation-ipc';
@@ -764,6 +765,22 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_SHOULD_USE_DARK_COLORS, () => nativeTheme.shouldUseDarkColors);
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_USAGE, () => readUsage());
   ipcMain.handle(IPC_CHANNELS.SYSTEM_LIST_ROUTINES, () => listRoutines());
+  // Fork: wmux's own routines. A fire goes to the focused window, else the first one.
+  const sendRoutine = (fire: RoutineFire): boolean => {
+    const wins = windowManager.getAllWindows();
+    const target = wins.find((e) => e.window.isFocused()) ?? wins[0];
+    if (!target) return false;
+    target.window.webContents.send(IPC_CHANNELS.ROUTINE_FIRE, fire);
+    return true;
+  };
+  startRoutineScheduler(sendRoutine);
+  ipcMain.handle(IPC_CHANNELS.ROUTINES_SAVE, (_e, routine) => { upsertRoutine(routine); return true; });
+  ipcMain.handle(IPC_CHANNELS.ROUTINES_DELETE, (_e, id) => { deleteRoutine(String(id)); return true; });
+  ipcMain.handle(IPC_CHANNELS.ROUTINES_RUN_NOW, (_e, id) => {
+    const fire = fireRoutine(String(id));
+    return !!fire && sendRoutine(fire);
+  });
+  ipcMain.handle(IPC_CHANNELS.ROUTINES_SET_CODEX_PAUSED, (_e, id, paused) => setCodexPaused(String(id), !!paused));
   nativeTheme.on('updated', () => {
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) {

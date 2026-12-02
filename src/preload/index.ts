@@ -127,6 +127,15 @@ contextBridge.exposeInMainWorld('wmux', {
     getShouldUseDarkColors: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_SHOULD_USE_DARK_COLORS) as Promise<boolean>,
     getUsage: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_USAGE),
     listRoutines: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_LIST_ROUTINES),
+    saveRoutine: (routine: unknown) => ipcRenderer.invoke(IPC_CHANNELS.ROUTINES_SAVE, routine),
+    deleteRoutine: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.ROUTINES_DELETE, id),
+    runRoutineNow: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.ROUTINES_RUN_NOW, id),
+    setCodexRoutinePaused: (id: string, paused: boolean) => ipcRenderer.invoke(IPC_CHANNELS.ROUTINES_SET_CODEX_PAUSED, id, paused),
+    onRoutineFire: (callback: (fire: { routine: any; command: string }) => void) => {
+      const handler = (_event: any, fire: { routine: any; command: string }) => callback(fire);
+      ipcRenderer.on(IPC_CHANNELS.ROUTINE_FIRE, handler);
+      return () => { ipcRenderer.removeListener(IPC_CHANNELS.ROUTINE_FIRE, handler); };
+    },
     onNativeThemeUpdated: (callback: (shouldUseDarkColors: boolean) => void) => {
       const handler = (_event: any, shouldUseDarkColors: boolean) => callback(shouldUseDarkColors);
       ipcRenderer.on(IPC_CHANNELS.SYSTEM_NATIVE_THEME_UPDATED, handler);

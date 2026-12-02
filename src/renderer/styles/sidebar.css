@@ -1688,3 +1688,35 @@
   margin-left: 4px;
   white-space: nowrap;
 }
+
+/* Fork: routine row actions (hover) and the routine editor. */
+.sidebar__routine { position: relative; }
+.sidebar__routine-actions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  gap: 2px;
+}
+.sidebar__routine:hover .sidebar__routine-actions { display: flex; }
+.sidebar__routine-actions button {
+  background: var(--ui-bg-2);
+  border: 1px solid rgba(var(--ui-overlay-rgb), 0.1);
+  border-radius: 4px;
+  color: var(--ui-text-secondary);
+  font-size: calc(11px * var(--sidebar-text-scale, 1));
+  padding: 1px 5px;
+  cursor: pointer;
+}
+.sidebar__routine-actions button:hover { color: var(--ui-text-primary); }
+.routine-editor { width: min(520px, 92vw); max-height: 90vh; overflow-y: auto; }
+.routine-editor__prompt { resize: vertical; font-family: inherit; min-height: 90px; }
+.routine-editor__days { display: flex; gap: 4px; margin: 0 0 14px; }
+.routine-editor__day {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--ui-border); background: transparent;
+  color: var(--ui-text-secondary); cursor: pointer;
+}
+.routine-editor__day--on { background: var(--ui-accent); color: var(--ui-accent-contrast); border-color: var(--ui-accent); }
+.routine-editor__check { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; color: var(--ui-text-secondary); font-size: calc(12px * var(--sidebar-text-scale, 1)); }

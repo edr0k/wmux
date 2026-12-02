@@ -1,3 +1,4 @@
+import { runRoutine } from './utils/run-routine';
 import React, { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
 import { startGpuProbe } from './utils/gpu-watchdog';
 import { installWheelZoom, nextPaneZoom, paneIdAt } from './utils/wheel-zoom';
@@ -902,7 +903,10 @@ export default function App() {
     };
     // Initialize pipe bridge — exposes store operations for V2 pipe handlers
     initPipeBridge();
+    // Fork: wmux routines fire from main; open their terminal here.
+    const offRoutineFire = window.wmux?.system?.onRoutineFire?.((fire: any) => runRoutine(fire));
     return () => {
+      offRoutineFire?.();
       delete (window as any).__wmux_getActiveWorkspaceId;
       delete (window as any).__wmux_getPaneLoads;
       delete (window as any).__wmux_getWorkspaceIdForPane;
