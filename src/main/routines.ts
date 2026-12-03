@@ -75,21 +75,35 @@ export function rruleToTimes(rrule: string | undefined): Pick<WmuxRoutine, 'time
 export function cronToTimes(cron: string | undefined): Pick<WmuxRoutine, 'times' | 'days'> {
   const f = (cron ?? '').trim().split(/\s+/);
   if (f.length < 5) return { times: [], days: [] };
-  const list = (s: string) => (/^[\d,]+$/.test(s) ? s.split(',') : []);
+  // Plain numbers, lists and ranges ("1-5"); steps and names are not read.
+  const list = (s: string) => (/^[\d,-]+$/.test(s)
+    ? s.split(',').flatMap((p) => {
+      const [a, b] = p.split('-').map(Number);
+      return b === undefined ? [String(a)] : Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => String(a + i));
+    })
+    : []);
   const times = list(f[1]).flatMap((h) => list(f[0]).map((m) => `${pad(h)}:${pad(m)}`));
   const days = f[4] === '*' ? [] : list(f[4]).map((d) => Number(d) % 7);
   return { times, days };
 }
 
-/** Claude Desktop keeps each task's schedule in scheduled-tasks.json (per account/org); the Store build under Packages. */
+/**
+ * Claude Desktop keeps each task's schedule in
+ * <Claude>\{claude-code-sessions,local-agent-mode-sessions}\<account>\<org>\scheduled-tasks.json
+ * as { scheduledTasks: [{ id, displayName, cronExpression | fireAt, enabled, filePath, cwd }] }.
+ * <Claude> is %APPDATA%\Claude, or under Packages for the Store build (outside the package
+ * the virtualized path is the only real one). Read-only: the app keeps the schedule in
+ * memory and overwrites the file, so edits go through Claude Desktop itself.
+ */
 function claudeDesktopSchedules(): any[] {
-  const roots = [path.join(process.env.APPDATA || '', 'Claude', 'local-agent-mode-sessions')];
+  const bases = [path.join(process.env.APPDATA || '', 'Claude')];
   const pkgs = path.join(process.env.LOCALAPPDATA || '', 'Packages');
   try {
     for (const d of fs.readdirSync(pkgs)) {
-      if (/^Claude_/i.test(d)) roots.push(path.join(pkgs, d, 'LocalCache', 'Roaming', 'Claude', 'local-agent-mode-sessions'));
+      if (/^Claude_/i.test(d)) bases.push(path.join(pkgs, d, 'LocalCache', 'Roaming', 'Claude'));
     }
   } catch { /* no Store install */ }
+  const roots = bases.flatMap((b) => [path.join(b, 'claude-code-sessions'), path.join(b, 'local-agent-mode-sessions')]);
   const out: any[] = [];
   for (const r of roots) {
     for (const acct of subdirs(r)) {
@@ -113,20 +127,22 @@ function claudeRoutines(): RoutineInfo[] {
     if (text === null) return [];
     const { meta, body } = parseFrontmatter(text);
     const id = path.basename(dir);
-    // The entry's shape is not documented: match it by any field naming this task, read the usual cron/enabled fields.
-    const entry = schedules.find((s) => s && Object.values(s).some((v) => v === id || v === meta.name));
-    const cron: string | undefined = entry?.cronExpression ?? entry?.cron ?? (typeof entry?.schedule === 'string' ? entry.schedule : undefined);
+    const entry = schedules.find((s) => s?.id === id);
+    const cron: string | undefined = entry?.cronExpression;
     const when = cronToTimes(cron);
+    const name = entry?.displayName || meta.name || id;
+    const schedule = when.times.length ? describeSchedule(when)
+      : entry?.fireAt ? `uma vez · ${new Date(entry.fireAt).toLocaleString()}` : cron;
     return [{
       provider: 'claude',
       id,
-      name: meta.name || id,
+      name,
       description: meta.description,
-      schedule: when.times.length ? describeSchedule(when) : cron,
+      schedule,
       paused: entry ? entry.enabled === false : undefined,
       filePath: file,
       detail: text,
-      importable: { name: meta.name || id, prompt: body.trim(), agent: 'claude', ...when },
+      importable: { name, prompt: body.trim(), agent: 'claude', cwd: entry?.cwd, ...when },
     }];
   });
 }

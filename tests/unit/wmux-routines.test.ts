@@ -29,6 +29,7 @@ describe('fork wmux routines', () => {
   it('converts Codex rrule and cron into times/days for import', () => {
     expect(rruleToTimes('FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=9,13;BYMINUTE=0')).toEqual({ times: ['09:00', '13:00'], days: [1, 3] });
     expect(cronToTimes('30 8 * * 1,5')).toEqual({ times: ['08:30'], days: [1, 5] });
+    expect(cronToTimes('15 9 * * 1-3')).toEqual({ times: ['09:15'], days: [1, 2, 3] });
     expect(cronToTimes('*/5 * * * *')).toEqual({ times: [], days: [] });
   });
 });
