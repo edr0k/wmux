@@ -1,6 +1,6 @@
 {
   "name": "wmux",
-  "version": "2.70.22",
+  "version": "2.70.23",
   "description": "Windows terminal multiplexer for AI agents",
   "license": "MIT",
   "main": "dist/main/index.js",

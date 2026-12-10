@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { dictationDelivery } from '../utils/dictation-delivery';
-import { Terminal, ITheme } from '@xterm/xterm';
+import { Terminal, ITheme, type ILinkProvider } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { SearchAddon } from '@xterm/addon-search';
@@ -19,7 +19,7 @@ import { SplitNode, SurfaceId, ThemeConfig, type InsertionResult } from '../../s
 import { UserColorScheme } from '../store/settings-slice';
 import { normalizeOscTitle, isConsoleDefaultTitle } from '../store/osc-title-slice';
 import { terminalBgAlpha } from '../store/backdrop';
-import { createTerminalLinkActivation } from '../utils/terminal-links';
+import { createTerminalLinkActivation, filePathFromLinkUri } from '../utils/terminal-links';
 import { createFileLinkProvider } from '../utils/terminal-file-links';
 import { openTerminalFileLink, showTerminalFileLinkMenu, terminalFileLinkExists } from '../utils/open-terminal-file-link';
 import {
@@ -261,13 +261,15 @@ function registerFileLinks(
   terminal: Terminal,
   surfaceId: SurfaceId | undefined,
   handlers: Parameters<typeof createFileLinkProvider>[2],
-): void {
-  if (!surfaceId) return;
-  terminal.registerLinkProvider(createFileLinkProvider(
+): ILinkProvider | undefined {
+  if (!surfaceId) return undefined;
+  const provider = createFileLinkProvider(
     terminal,
     (path) => terminalFileLinkExists(surfaceId, path),
     handlers,
-  ));
+  );
+  terminal.registerLinkProvider(provider);
+  return provider;
 }
 
 /** Buffer switches and resizes for `wmux read-screen --events`; none without a surface. */
@@ -1159,7 +1161,7 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
     terminal.loadAddon(unicode11Addon);
     terminal.loadAddon(imageAddon);
     terminal.loadAddon(serializeAddon);
-    registerFileLinks(terminal, linkSurfaceId, links.fileLinkHandlers);
+    const fileLinkProvider = registerFileLinks(terminal, linkSurfaceId, links.fileLinkHandlers);
     terminal.unicode.activeVersion = '11';
 
     // OSC 9;4 progress (ConEmu/Windows Terminal convention) → store, keyed by
@@ -1535,23 +1537,40 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
     // xterm container only, so the overlays above it keep their own clicks.
     // Shift is free as a modifier here, unlike on drop: no binding uses it.
     const onContextMenu = (ev: MouseEvent) => {
-      // Fork: right-click on a file link → open/copy/reveal menu.
-      const linkPath = surfaceId ? links.hoveredFilePath() : null;
-      if (linkPath) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        void showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
-        return;
-      }
       const action = rightClickAction({
         mode: normalizeRightClickMode(useStore.getState().terminalPrefs.rightClick),
         hasSelection: terminal.hasSelection(),
         mouseTracking: !!surfaceId && isMouseTracking(surfaceMouseModes.get(surfaceId)),
         shiftKey: ev.shiftKey,
       });
-      if (action === 'passthrough') return;
+      // Fork: a file link under the pointer gets the open/copy/reveal menu
+      // instead. Looked up at the click, not from hover: a TUI that redraws
+      // (Claude Code) makes xterm drop its hovered link every frame. Ctrl+right
+      // reaches the menu even where the app owns the right button.
+      const ctrl = ev.ctrlKey || ev.metaKey;
+      if (action === 'passthrough' && !ctrl) return;
       ev.preventDefault();
       ev.stopPropagation();
+      void (async () => {
+        const linkPath = surfaceId ? links.hoveredFilePath() ?? await fileLinkAt(ev) : null;
+        if (linkPath) return showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
+        if (action !== 'passthrough') runRightClick(action);
+      })();
+    };
+    // The file link (if any) at a mouse event's cell, via the same provider hover uses.
+    const fileLinkAt = (ev: MouseEvent): Promise<string | null> => {
+      const screen = terminalRef.current?.querySelector('.xterm-screen');
+      if (!fileLinkProvider || !screen || !terminal.cols || !terminal.rows) return Promise.resolve(null);
+      const r = screen.getBoundingClientRect();
+      const x = Math.floor((ev.clientX - r.left) / (r.width / terminal.cols)) + 1;
+      const y = Math.floor((ev.clientY - r.top) / (r.height / terminal.rows)) + terminal.buffer.active.viewportY + 1;
+      const before = (a: { x: number; y: number }, b: { x: number; y: number }) => a.y < b.y || (a.y === b.y && a.x <= b.x);
+      return new Promise((resolve) => fileLinkProvider.provideLinks(y, (found) => {
+        const hit = found?.find((l) => before(l.range.start, { x, y }) && before({ x, y }, l.range.end));
+        resolve(hit ? filePathFromLinkUri(hit.text) : null);
+      }));
+    };
+    const runRightClick = (action: 'copy' | 'paste' | string) => {
       if (action === 'copy') {
         // Trimmed like Ctrl+C: ConPTY pads lines with real spaces (#102).
         const selection = trimTrailingWhitespace(terminal.getSelection());
