@@ -34,7 +34,10 @@ describe('remote explorer wiring in ipc-handlers.ts', () => {
   it.each(['EXPLORER_REVEAL', 'EXPLORER_OPEN_IN_APP', 'TERMINAL_RESOLVE_FILE_LINK'])(
     '%s refuses a remote surface rather than act on a local path',
     (channel) => {
-      const body = handlerBody(channel);
+      // Fork: the terminal-link gate is shared with the link menu/reveal handlers.
+      const body = channel === 'TERMINAL_RESOLVE_FILE_LINK'
+        ? source.slice(source.indexOf('const resolveFileLinkFor'), source.indexOf('IPC_CHANNELS.TERMINAL_RESOLVE_FILE_LINK,'))
+        : handlerBody(channel);
       const gate = body.indexOf('remoteTargetFor(');
       expect(gate, channel).toBeGreaterThan(-1);
       expect(body.slice(gate)).toContain('REMOTE_NOT_SUPPORTED');

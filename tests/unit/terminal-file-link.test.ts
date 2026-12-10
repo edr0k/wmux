@@ -63,9 +63,11 @@ describe('resolveTerminalFileLink outside the root', () => {
     expect(result).toMatchObject({ code: 'outside_root' });
   });
 
-  it('refuses a non-markdown absolute path', async () => {
+  it('links any existing local file by absolute path as kind local (fork)', async () => {
     const result = await resolveTerminalFileLink(root, path.join(outside, 'secret.ts'));
-    expect(result).toMatchObject({ code: 'outside_root' });
+    expect(result).toMatchObject({ kind: 'local', name: 'secret.ts', viewable: true });
+    expect(await resolveTerminalFileLink(root, path.join(outside, 'gone.ts'))).toMatchObject({ code: 'not_found' });
+    expect(await resolveTerminalFileLink(root, outside)).toMatchObject({ code: 'not_found' });
   });
 
   it('opens markdown anywhere through the markdown reader', async () => {
@@ -85,9 +87,9 @@ describe('resolveTerminalFileLink without a root', () => {
     expect(await resolveTerminalFileLink(null, 'docs/itch/devlog/0.5.md')).toMatchObject({ code: 'outside_root' });
   });
 
-  it('still opens absolute markdown and nothing else', async () => {
+  it('opens absolute markdown as markdown and other files as local', async () => {
     expect(await resolveTerminalFileLink(null, path.join(outside, 'notes.md'))).toMatchObject({ kind: 'markdown' });
-    expect(await resolveTerminalFileLink(null, path.join(root, 'index.ts'))).toMatchObject({ code: 'outside_root' });
+    expect(await resolveTerminalFileLink(null, path.join(root, 'index.ts'))).toMatchObject({ kind: 'local' });
   });
 });
 

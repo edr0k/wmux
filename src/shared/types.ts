@@ -402,7 +402,8 @@ export type ExplorerListResult = ExplorerListOk | ExplorerListError;
 
 export type TerminalFileLinkTarget =
   | { kind: 'jailed'; relPath: string; absPath: string; name: string; viewable: boolean }
-  | { kind: 'markdown'; absPath: string; name: string };
+  | { kind: 'markdown'; absPath: string; name: string }
+  | { kind: 'local'; absPath: string; name: string; viewable: boolean };
 
 export type TerminalFileLinkResult = TerminalFileLinkTarget | ExplorerListError;
 
@@ -1073,6 +1074,8 @@ export const IPC_CHANNELS = {
   EXPLORER_REVEAL: 'explorer:reveal',
   EXPLORER_OPEN_IN_APP: 'explorer:open-in-app',
   TERMINAL_RESOLVE_FILE_LINK: 'terminal:resolve-file-link',
+  TERMINAL_FILE_LINK_MENU: 'terminal:file-link-menu',
+  TERMINAL_FILE_LINK_REVEAL: 'terminal:file-link-reveal',
   // OSC 7 cwd report from a terminal's own output (#378). Takes the RAW
   // payload: main parses and gates it, so the allow-list sits on the trusted
   // side. Answers the accepted Windows path, or null.

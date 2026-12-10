@@ -518,6 +518,10 @@ contextBridge.exposeInMainWorld('wmux', {
     // main jails it (see terminal-file-link.ts).
     resolveTerminalLink: (surfaceId: string, text: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_RESOLVE_FILE_LINK, surfaceId, text),
+    terminalLinkMenu: (surfaceId: string, text: string): Promise<'wmux' | 'browser' | null> =>
+      ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_FILE_LINK_MENU, surfaceId, text),
+    terminalLinkReveal: (surfaceId: string, text: string): Promise<void> =>
+      ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_FILE_LINK_REVEAL, surfaceId, text),
     // A pane's own OSC 7 cwd report (#378), forwarded RAW: main decides what
     // it means. Resolves to the accepted Windows path, or null.
     reportOsc7: (surfaceId: string, data: string): Promise<string | null> =>

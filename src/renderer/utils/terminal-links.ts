@@ -9,10 +9,37 @@ export function isFileLinkUri(uri: string | undefined): uri is string {
   return typeof uri === 'string' && uri.startsWith(FILE_LINK_PREFIX) && uri.length > FILE_LINK_PREFIX.length;
 }
 
-export function activateFileLink(event: MouseEvent, uri: string, openFile?: (path: string) => void): void {
-  if (!isFileLinkUri(uri) || !openFile) return;
-  if (!event?.ctrlKey && !event?.metaKey) return;
-  openFile(uri.slice(FILE_LINK_PREFIX.length));
+/**
+ * The local path behind a terminal link: our own `wmux-file:` links, or an
+ * OSC 8 `file://` URI a program printed. Null for anything else.
+ */
+export function filePathFromLinkUri(uri: string | undefined): string | null {
+  if (isFileLinkUri(uri)) return uri.slice(FILE_LINK_PREFIX.length);
+  if (typeof uri !== 'string' || !/^file:/i.test(uri)) return null;
+  try {
+    const u = new URL(uri);
+    if (u.host && u.host !== 'localhost') return null; // a UNC host is never probed
+    const p = decodeURIComponent(u.pathname);
+    return /^\/[A-Za-z]:/.test(p) ? p.slice(1).replace(/\//g, '\\') : p;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fork: a plain click opens a file link in wmux, like an http one, unless the
+ * pane's program has mouse tracking on (then Ctrl/Cmd, see linkClickTarget).
+ */
+export function activateFileLink(
+  event: MouseEvent,
+  uri: string,
+  openFile?: (path: string) => void,
+  mouseTracking: MouseTrackingMode = 'none',
+): void {
+  const path = filePathFromLinkUri(uri);
+  if (!path || !openFile) return;
+  if (!linkClickTarget(!!event?.ctrlKey || !!event?.metaKey, mouseTracking)) return;
+  openFile(path);
 }
 
 /** xterm's `terminal.modes.mouseTrackingMode` — public API since xterm 5. */
@@ -84,7 +111,7 @@ export function claimsLinkMouseDown(
 ): boolean {
   if (mouseTracking === 'none' || event.button !== 0) return false;
   if (!event.ctrlKey && !event.metaKey) return false;
-  return isHttpUrl(hoveredUri) || isFileLinkUri(hoveredUri);
+  return isHttpUrl(hoveredUri) || filePathFromLinkUri(hoveredUri) !== null;
 }
 
 type LinkHoverOptions = Required<Pick<ILinkProviderOptions, 'hover' | 'leave'>>;
@@ -117,9 +144,11 @@ export function createTerminalLinkActivation(
   };
   claimMouseDown: (event: MouseEvent) => boolean;
   claimMouseUp: (event: MouseEvent) => boolean;
+  /** Fork: the local path under the pointer, for the right-click menu. */
+  hoveredFilePath: () => string | null;
 } {
   const activate = (event: MouseEvent, uri: string) => {
-    if (isFileLinkUri(uri)) activateFileLink(event, uri, openFile);
+    if (filePathFromLinkUri(uri) !== null) activateFileLink(event, uri, openFile, getMouseTracking());
     else activateTerminalLink(event, uri, getMouseTracking());
   };
 
@@ -151,5 +180,6 @@ export function createTerminalLinkActivation(
     fileLinkHandlers: { activate, hover, leave },
     claimMouseDown,
     claimMouseUp,
+    hoveredFilePath: () => filePathFromLinkUri(hoveredUri),
   };
 }

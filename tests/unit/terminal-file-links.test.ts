@@ -11,6 +11,7 @@ vi.mock('../../src/renderer/utils/open-in-browser', () => ({
 import {
   createFileLinkProvider,
   findFilePathCandidates,
+  findAbsolutePathSpans,
   readLineCells,
   MAX_CANDIDATES_PER_LINE,
 } from '../../src/renderer/utils/terminal-file-links';
@@ -18,6 +19,7 @@ import {
   FILE_LINK_PREFIX,
   claimsLinkMouseDown,
   createTerminalLinkActivation,
+  filePathFromLinkUri,
 } from '../../src/renderer/utils/terminal-links';
 
 function paths(text: string): string[] {
@@ -75,6 +77,32 @@ describe('findFilePathCandidates', () => {
   });
 });
 
+describe('findAbsolutePathSpans (fork)', () => {
+  const first = (lines: string[]) => findAbsolutePathSpans(lines).map((g) => g.map((s) => s.path));
+
+  it('reads a path with spaces, longest reading first', () => {
+    const [g] = first(['o arquivo é C:\\Users\\me\\OneDrive - x.com.br\\Brain\\a b.md.']);
+    expect(g[0]).toBe('C:\\Users\\me\\OneDrive - x.com.br\\Brain\\a b.md');
+  });
+
+  it('joins a hard-wrapped path with and without a space', () => {
+    const groups = findAbsolutePathSpans(['  C:\\Users\\me\\OneDrive -', '  volix.com.br\\Brain\\plano.md']);
+    const paths = groups[0].map((s) => s.path);
+    expect(paths).toContain('C:\\Users\\me\\OneDrive - volix.com.br\\Brain\\plano.md');
+    const s = groups[0].find((x) => x.path.endsWith('Brain\\plano.md') && x.path.includes(' - volix'))!;
+    expect(s.start).toEqual([0, 2]);
+    expect(s.end).toEqual([1, 2 + 'volix.com.br\\Brain\\plano.md'.length - 1]);
+    const [g2] = first(['C:\\tmp\\scratchpad\\', '  piloto\\a.html']);
+    expect(g2).toContain('C:\\tmp\\scratchpad\\piloto\\a.html');
+  });
+
+  it('expands nothing itself but accepts ~ and stops at forbidden characters', () => {
+    expect(first(['see ~\\notes\\x.md'])[0]).toContain('~\\notes\\x.md');
+    expect(first(['"C:\\a\\b.txt" and more'])[0]).toEqual(['C:\\a\\b.txt']);
+    expect(first(['https://C:/x.md'])).toEqual([]);
+  });
+});
+
 describe('readLineCells', () => {
   it('maps every string index to the cell it was drawn in, wide characters included', () => {
     const line = fakeLine([['界', 2], ['', 0], ['a', 1], ['.', 1], ['m', 1], ['d', 1]]) as any;
@@ -100,6 +128,23 @@ describe('createFileLinkProvider', () => {
     expect(links![0].activate).toBe(handlers.activate);
   });
 
+  it('links an absolute path hard-wrapped over two lines, from either line (fork)', async () => {
+    const rows = ['x C:\\Users\\me\\OneDrive -', '  volix\\a.md'];
+    const term = {
+      cols: 30,
+      buffer: { active: { getLine: (y: number) => (rows[y] !== undefined ? lineOf(rows[y].padEnd(30)) : undefined) } },
+    } as any;
+    const want = 'C:\\Users\\me\\OneDrive - volix\\a.md';
+    const exists = vi.fn(async (p: string) => p === want);
+    const provider = createFileLinkProvider(term, exists, { activate: vi.fn() });
+    for (const y of [1, 2]) {
+      const links = await new Promise<any[] | undefined>((resolve) => provider.provideLinks(y, resolve));
+      expect(links).toHaveLength(1);
+      expect(links![0].text).toBe(`${FILE_LINK_PREFIX}${want}`);
+      expect(links![0].range).toEqual({ start: { x: 3, y: 1 }, end: { x: 12, y: 2 } });
+    }
+  });
+
   it('answers undefined for a line with no path and never asks main', async () => {
     const exists = vi.fn(async () => true);
     const provider = createFileLinkProvider(fakeTerminal('just words here'), exists, { activate: vi.fn() });
@@ -121,17 +166,25 @@ describe('file link activation', () => {
     openInWmuxBrowser.mockReset();
   });
 
-  it('opens the path on Ctrl+click and Cmd+click only', () => {
+  it('opens the path on a plain click, and on Ctrl only in a mouse-tracking pane (fork)', () => {
+    const openFile = vi.fn();
+    createTerminalLinkActivation(() => 'none', openFile).fileLinkHandlers.activate(click(), `${FILE_LINK_PREFIX}docs/a.md`);
+    expect(openFile.mock.calls).toEqual([['docs/a.md']]);
+
+    const tracking = createTerminalLinkActivation(() => 'vt200', openFile);
+    tracking.fileLinkHandlers.activate(click(), `${FILE_LINK_PREFIX}docs/b.md`);
+    tracking.fileLinkHandlers.activate(click({ ctrlKey: true }), `${FILE_LINK_PREFIX}docs/c.md`);
+    expect(openFile.mock.calls).toEqual([['docs/a.md'], ['docs/c.md']]);
+    expect(openInWmuxBrowser).not.toHaveBeenCalled();
+  });
+
+  it('opens an OSC 8 file:// link as a local path and ignores a UNC host', () => {
     const openFile = vi.fn();
     const links = createTerminalLinkActivation(() => 'none', openFile);
-
-    links.fileLinkHandlers.activate(click(), `${FILE_LINK_PREFIX}docs/a.md`);
-    expect(openFile).not.toHaveBeenCalled();
-
-    links.fileLinkHandlers.activate(click({ ctrlKey: true }), `${FILE_LINK_PREFIX}docs/a.md`);
-    links.fileLinkHandlers.activate(click({ metaKey: true }), `${FILE_LINK_PREFIX}docs/b.md`);
-    expect(openFile.mock.calls).toEqual([['docs/a.md'], ['docs/b.md']]);
-    expect(openInWmuxBrowser).not.toHaveBeenCalled();
+    links.activate(click(), 'file:///C:/Users/me/My%20Notes/a.md');
+    links.activate(click(), 'file://evil/share/a.md');
+    expect(openFile.mock.calls).toEqual([['C:\\Users\\me\\My Notes\\a.md']]);
+    expect(filePathFromLinkUri('https://x.y/a.md')).toBeNull();
   });
 
   it('does nothing when the terminal has no surface to resolve against', () => {

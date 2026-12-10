@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, clipboard, shell, dialog, app, nativeTheme, webContents } from 'electron';
+import { ipcMain, BrowserWindow, Menu, clipboard, shell, dialog, app, nativeTheme, webContents } from 'electron';
 import { readUsage } from './usage';
 import { listRoutines, setCodexPaused } from './routines';
 import { deleteRoutine, fireRoutine, startRoutineScheduler, upsertRoutine, type RoutineFire } from './wmux-routines';
@@ -10,7 +10,7 @@ import { popupBrowserContextMenu } from './browser-context-menu-popup';
 import { isSystemBrowserUrl } from '../shared/browser-context-menu';
 import * as path from 'path';
 import { promises as fsp } from 'fs';
-import { IPC_CHANNELS, SurfaceId, WindowId, WorkspaceId, AgentId, type InsertionResult, type ExplorerListError } from '../shared/types';
+import { IPC_CHANNELS, SurfaceId, WindowId, WorkspaceId, AgentId, type InsertionResult, type ExplorerListError, type TerminalFileLinkResult } from '../shared/types';
 import { observePtyData, clearActivity } from './claude-observer';
 import { createPtyDataBatcher } from './pty-data-batcher';
 import { clearAgentState, noteHumanInput, listAgentStates } from './agent-state';
@@ -1883,9 +1883,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
     },
   );
 
-  ipcMain.handle(
-    IPC_CHANNELS.TERMINAL_RESOLVE_FILE_LINK,
-    async (event, surfaceId: unknown, text: unknown) => {
+  const resolveFileLinkFor = async (event: Electron.IpcMainInvokeEvent, surfaceId: unknown, text: unknown): Promise<TerminalFileLinkResult> => {
       // explorerRootFor answers `no_root` BEFORE it asks about ssh, and a
       // managed `wmux ssh` pane never reports a cwd — so a pane with no root
       // is checked for ownership and ssh here, or its remote output would be
@@ -1902,8 +1900,41 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
       const root = explorerRootFor(surfaceId, event.sender);
       if ('error' in root && root.code !== 'no_root') return root;
       return resolveTerminalFileLink('error' in root ? null : root.realRoot, text);
+  };
+  ipcMain.handle(IPC_CHANNELS.TERMINAL_RESOLVE_FILE_LINK, resolveFileLinkFor);
+
+  // Fork: right-click on a terminal file link. Main re-resolves the path (same
+  // checks as hover), pops a native menu and does the shell actions itself;
+  // the renderer only gets back the in-wmux choices ('wmux' | 'browser').
+  ipcMain.handle(
+    IPC_CHANNELS.TERMINAL_FILE_LINK_MENU,
+    async (event, surfaceId: unknown, text: unknown): Promise<'wmux' | 'browser' | null> => {
+      const target = await resolveFileLinkFor(event, surfaceId, text);
+      if ('error' in target) return null;
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) return null;
+      const abs = target.absPath;
+      const canOpenApp = !isExecutablePath(abs);
+      return new Promise((resolve) => {
+        let settled = false;
+        const settle = (v: 'wmux' | 'browser' | null) => { if (!settled) { settled = true; resolve(v); } };
+        Menu.buildFromTemplate([
+          { label: 'Abrir no wmux', click: () => settle('wmux') },
+          { label: 'Abrir no browser do wmux', click: () => settle('browser') },
+          { label: 'Abrir no app padrão', enabled: canOpenApp, click: () => { settle(null); void shell.openPath(abs); } },
+          { type: 'separator' },
+          { label: 'Copiar caminho', click: () => { settle(null); clipboard.writeText(abs); } },
+          { label: 'Mostrar na pasta', click: () => { settle(null); shell.showItemInFolder(abs); } },
+        ]).popup({ window: win, callback: () => { setTimeout(() => settle(null), 0); } });
+      });
     },
   );
+
+  // Fork: left-click on a link wmux cannot show (a binary file): reveal it.
+  ipcMain.handle(IPC_CHANNELS.TERMINAL_FILE_LINK_REVEAL, async (event, surfaceId: unknown, text: unknown) => {
+    const target = await resolveFileLinkFor(event, surfaceId, text);
+    if (!('error' in target)) shell.showItemInFolder(target.absPath);
+  });
 
   // Git worktree workspaces (#366). Removal takes a PATH and a mode, nothing
   // else: main reads the repository and branch from its own registry, so the

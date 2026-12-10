@@ -1,6 +1,7 @@
 import { useStore } from '../store';
 import { findSurfaceOwner } from '../store/split-utils';
 import { openInPreviewTab } from '../components/Explorer/open-preview';
+import { openInWmuxBrowser } from './open-in-browser';
 import type { SurfaceId, TerminalFileLinkResult } from '../../shared/types';
 
 export async function resolveTerminalFileLink(surfaceId: SurfaceId, path: string): Promise<TerminalFileLinkResult> {
@@ -12,9 +13,29 @@ export async function terminalFileLinkExists(surfaceId: SurfaceId, path: string)
   return !('error' in (await resolveTerminalFileLink(surfaceId, path)));
 }
 
+/** Fork: a local file as a file:// URL in the wmux browser panel, whatever openLinksExternally says. */
+function openFileInWmuxBrowser(absPath: string): void {
+  const url = 'file:///' + absPath.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:');
+  openInWmuxBrowser(url, { invert: useStore.getState().browserPrefs.openLinksExternally });
+}
+
+/** Fork: right-click on a file link. Main pops the menu and does the shell actions. */
+export async function showTerminalFileLinkMenu(surfaceId: SurfaceId, path: string): Promise<void> {
+  const choice = await window.wmux?.explorer?.terminalLinkMenu?.(surfaceId, path);
+  if (choice === 'wmux') return openTerminalFileLink(surfaceId, path);
+  if (choice !== 'browser') return;
+  const target = await resolveTerminalFileLink(surfaceId, path);
+  if (!('error' in target)) openFileInWmuxBrowser(target.absPath);
+}
+
 export async function openTerminalFileLink(surfaceId: SurfaceId, path: string): Promise<void> {
   const target = await resolveTerminalFileLink(surfaceId, path);
   if ('error' in target) return;
+  if (target.kind === 'local') {
+    if (target.viewable) openFileInWmuxBrowser(target.absPath);
+    else await window.wmux?.explorer?.terminalLinkReveal?.(surfaceId, path);
+    return;
+  }
   const owner = findSurfaceOwner(useStore.getState().workspaces, surfaceId);
   if (!owner) return;
 

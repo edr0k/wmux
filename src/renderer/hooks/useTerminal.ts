@@ -21,7 +21,7 @@ import { normalizeOscTitle, isConsoleDefaultTitle } from '../store/osc-title-sli
 import { terminalBgAlpha } from '../store/backdrop';
 import { createTerminalLinkActivation } from '../utils/terminal-links';
 import { createFileLinkProvider } from '../utils/terminal-file-links';
-import { openTerminalFileLink, terminalFileLinkExists } from '../utils/open-terminal-file-link';
+import { openTerminalFileLink, showTerminalFileLinkMenu, terminalFileLinkExists } from '../utils/open-terminal-file-link';
 import {
   MouseModeState,
   applyMouseModeSequences,
@@ -1106,7 +1106,9 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
       allowTransparency: terminalNeedsTransparency(initialBackground),
       allowProposedApi: true,
       // Read at click time, so referencing `terminal` here is safe (#280).
-      linkHandler: links.linkHandler,
+      // Fork: OSC 8 file:// links too (activate routes them to the file opener;
+      // other non-http schemes are still ignored there).
+      linkHandler: { ...links.linkHandler, allowNonHttpProtocols: true },
       scrollback: prefs.scrollbackLines || 10000,
       // Every wmux PTY is ConPTY, and xterm grows rows differently for one.
       // Without this a pane that gets TALLER (an adjacent pane closed, the
@@ -1533,6 +1535,14 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
     // xterm container only, so the overlays above it keep their own clicks.
     // Shift is free as a modifier here, unlike on drop: no binding uses it.
     const onContextMenu = (ev: MouseEvent) => {
+      // Fork: right-click on a file link → open/copy/reveal menu.
+      const linkPath = surfaceId ? links.hoveredFilePath() : null;
+      if (linkPath) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        void showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
+        return;
+      }
       const action = rightClickAction({
         mode: normalizeRightClickMode(useStore.getState().terminalPrefs.rightClick),
         hasSelection: terminal.hasSelection(),

@@ -164,8 +164,9 @@ describe('a Ctrl+click wmux takes is not reported to the app (#353)', () => {
     expect(claimsLinkMouseDown(ctrl, 'vt200', undefined)).toBe(false);
     // Only the primary button activates a link.
     expect(claimsLinkMouseDown(mouseEvent({ ctrlKey: true, button: 2 }), 'vt200', URL_A)).toBe(false);
-    // wmux would refuse to open it, so the app keeps the click.
-    expect(claimsLinkMouseDown(ctrl, 'vt200', 'file:///C:/Windows/win.ini')).toBe(false);
+    // Fork: a local file:// link is wmux's now; a non-file scheme stays the app's.
+    expect(claimsLinkMouseDown(ctrl, 'vt200', 'file:///C:/Windows/win.ini')).toBe(true);
+    expect(claimsLinkMouseDown(ctrl, 'vt200', 'vscode://file/x')).toBe(false);
   });
 
   it('claims the press and the release, and opens the link once on release', () => {

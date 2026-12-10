@@ -14,6 +14,7 @@
 // refuses it before this module is called. The renderer opens a jailed text
 // file in the preview tab.
 
+import * as os from 'os';
 import * as path from 'path';
 import { promises as fsp } from 'fs';
 import type { TerminalFileLinkResult } from '../shared/types';
@@ -63,11 +64,26 @@ async function resolveMarkdown(target: string): Promise<TerminalFileLinkResult> 
   return { kind: 'markdown', absPath: target, name: path.basename(target) };
 }
 
+/** Fork: any other regular file on a local disk, by absolute path. Only a stat
+ *  here; a click opens it in wmux (browser panel) or reveals it, and "open in
+ *  default app" keeps the explorer's executable deny-list. */
+async function resolveLocal(target: string): Promise<TerminalFileLinkResult> {
+  try {
+    if (!(await fsp.lstat(target)).isFile()) return NOT_FOUND;
+  } catch {
+    return NOT_FOUND;
+  }
+  const name = path.basename(target);
+  return { kind: 'local', absPath: target, name, viewable: !isBinaryPath(name) };
+}
+
 export async function resolveTerminalFileLink(
   realRoot: string | null,
-  text: unknown,
+  rawText: unknown,
 ): Promise<TerminalFileLinkResult> {
-  if (!isValidLinkText(text)) return { error: 'Invalid path', code: 'invalid_path' };
+  if (!isValidLinkText(rawText)) return { error: 'Invalid path', code: 'invalid_path' };
+  // Fork: `~\x` as agents print it.
+  const text = /^~[\\/]/.test(rawText) ? path.join(os.homedir(), rawText.slice(2)) : rawText;
   if (NETWORK_OR_DEVICE.test(text)) return OUTSIDE_ROOT;
   if (!realRoot && !path.isAbsolute(text)) return OUTSIDE_ROOT;
 
@@ -75,5 +91,8 @@ export async function resolveTerminalFileLink(
   if (NETWORK_OR_DEVICE.test(target)) return OUTSIDE_ROOT;
 
   const jailed = realRoot ? await resolveJailed(realRoot, target) : null;
-  return jailed ?? resolveMarkdown(target);
+  if (jailed) return jailed;
+  const md = await resolveMarkdown(target);
+  if (!('error' in md) || md.code !== 'outside_root') return md;
+  return path.isAbsolute(text) ? resolveLocal(target) : md;
 }
