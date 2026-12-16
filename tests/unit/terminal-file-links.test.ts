@@ -187,6 +187,16 @@ describe('file link activation', () => {
     expect(filePathFromLinkUri('https://x.y/a.md')).toBeNull();
   });
 
+  it('never opens on a right or middle release; a right release marks the link for the menu (fork)', () => {
+    const openFile = vi.fn();
+    const links = createTerminalLinkActivation(() => 'none', openFile);
+    links.activate({ button: 1, ctrlKey: false, metaKey: false } as MouseEvent, `${FILE_LINK_PREFIX}docs/a.md`);
+    links.activate({ button: 2, ctrlKey: true, metaKey: false } as MouseEvent, `${FILE_LINK_PREFIX}docs/a.md`);
+    expect(openFile).not.toHaveBeenCalled();
+    expect(links.takeRightClickedFilePath()).toBe('docs/a.md');
+    expect(links.takeRightClickedFilePath()).toBeNull();
+  });
+
   it('does nothing when the terminal has no surface to resolve against', () => {
     const links = createTerminalLinkActivation(() => 'none');
     expect(() => links.activate(click({ ctrlKey: true }), `${FILE_LINK_PREFIX}docs/a.md`)).not.toThrow();

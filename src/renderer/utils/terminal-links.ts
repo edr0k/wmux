@@ -146,8 +146,17 @@ export function createTerminalLinkActivation(
   claimMouseUp: (event: MouseEvent) => boolean;
   /** Fork: the local path under the pointer, for the right-click menu. */
   hoveredFilePath: () => string | null;
+  /** Fork: the file link xterm saw this right-click release on (read once), else the hovered one. */
+  takeRightClickedFilePath: () => string | null;
 } {
+  // Fork: xterm's Linkifier activates on mouseup of ANY button. Only the left
+  // one opens; a right release just marks the link for the context menu,
+  // which fires right after it (contextmenu follows mouseup on Windows).
+  let rightClickedUri: string | undefined;
+  let rightClickedAt = 0;
   const activate = (event: MouseEvent, uri: string) => {
+    if (event?.button === 2) { rightClickedUri = uri; rightClickedAt = Date.now(); return; }
+    if (event && typeof event.button === 'number' && event.button !== 0) return;
     if (filePathFromLinkUri(uri) !== null) activateFileLink(event, uri, openFile, getMouseTracking());
     else activateTerminalLink(event, uri, getMouseTracking());
   };
@@ -181,5 +190,12 @@ export function createTerminalLinkActivation(
     claimMouseDown,
     claimMouseUp,
     hoveredFilePath: () => filePathFromLinkUri(hoveredUri),
+    takeRightClickedFilePath: () => {
+      // Stale after a moment: a release whose contextmenu never came must not
+      // be picked up by the next right-click elsewhere.
+      const uri = Date.now() - rightClickedAt < 1000 ? rightClickedUri : undefined;
+      rightClickedUri = undefined;
+      return filePathFromLinkUri(uri) ?? filePathFromLinkUri(hoveredUri);
+    },
   };
 }

@@ -1551,19 +1551,25 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
       if (action === 'passthrough' && !ctrl) return;
       ev.preventDefault();
       ev.stopPropagation();
+      const known = surfaceId ? links.takeRightClickedFilePath() : null;
       void (async () => {
-        const linkPath = surfaceId ? links.hoveredFilePath() ?? await fileLinkAt(ev) : null;
+        const linkPath = known ?? (surfaceId ? await fileLinkAt(ev) : null);
         if (linkPath) return showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
-        if (action !== 'passthrough') runRightClick(action);
+        // Ctrl+right means "link menu": never paste or copy behind the user's back.
+        if (action !== 'passthrough' && !ctrl) runRightClick(action);
       })();
     };
     // The file link (if any) at a mouse event's cell, via the same provider hover uses.
     const fileLinkAt = (ev: MouseEvent): Promise<string | null> => {
       const screen = terminalRef.current?.querySelector('.xterm-screen');
       if (!fileLinkProvider || !screen || !terminal.cols || !terminal.rows) return Promise.resolve(null);
+      // xterm's own hit-test (private, but it is what the Linkifier uses); a
+      // cell-size estimate if it ever moves.
+      const core = (terminal as any)._core;
+      const own = core?._mouseService?.getCoords?.(ev, screen, terminal.cols, terminal.rows) as [number, number] | undefined;
       const r = screen.getBoundingClientRect();
-      const x = Math.floor((ev.clientX - r.left) / (r.width / terminal.cols)) + 1;
-      const y = Math.floor((ev.clientY - r.top) / (r.height / terminal.rows)) + terminal.buffer.active.viewportY + 1;
+      const x = own ? own[0] : Math.floor((ev.clientX - r.left) / (r.width / terminal.cols)) + 1;
+      const y = (own ? own[1] : Math.floor((ev.clientY - r.top) / (r.height / terminal.rows)) + 1) + terminal.buffer.active.viewportY;
       const before = (a: { x: number; y: number }, b: { x: number; y: number }) => a.y < b.y || (a.y === b.y && a.x <= b.x);
       return new Promise((resolve) => fileLinkProvider.provideLinks(y, (found) => {
         const hit = found?.find((l) => before(l.range.start, { x, y }) && before({ x, y }, l.range.end));
