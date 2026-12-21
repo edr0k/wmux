@@ -527,6 +527,20 @@ contextBridge.exposeInMainWorld('wmux', {
     reportOsc7: (surfaceId: string, data: string): Promise<string | null> =>
       ipcRenderer.invoke(IPC_CHANNELS.EXPLORER_REPORT_OSC7, surfaceId, data),
   },
+  // Fork: notebook kernels. `id` is the notebook surface; events come back on onEvent.
+  notebook: {
+    start: (id: string, surfaceId: string, relPath: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.NOTEBOOK_START, id, surfaceId, relPath) as Promise<{ ok: true } | { error: string; code: string }>,
+    exec: (id: string, cellId: string, code: string) => ipcRenderer.invoke(IPC_CHANNELS.NOTEBOOK_EXEC, id, cellId, code),
+    interrupt: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.NOTEBOOK_INTERRUPT, id),
+    restart: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.NOTEBOOK_RESTART, id),
+    stop: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.NOTEBOOK_STOP, id),
+    onEvent: (cb: (id: string, e: any) => void) => {
+      const handler = (_: unknown, id: string, e: any) => cb(id, e);
+      ipcRenderer.on(IPC_CHANNELS.NOTEBOOK_EVENT, handler);
+      return () => { ipcRenderer.removeListener(IPC_CHANNELS.NOTEBOOK_EVENT, handler); };
+    },
+  },
   code: {
     // Same rule as `explorer` above: a surfaceId and a RELATIVE path, never an
     // absolute one. Reads are jailed to the pane's folder, which is what stands

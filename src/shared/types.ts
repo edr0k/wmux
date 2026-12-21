@@ -1076,6 +1076,13 @@ export const IPC_CHANNELS = {
   TERMINAL_RESOLVE_FILE_LINK: 'terminal:resolve-file-link',
   TERMINAL_FILE_LINK_MENU: 'terminal:file-link-menu',
   TERMINAL_FILE_LINK_REVEAL: 'terminal:file-link-reveal',
+  // Fork: notebook kernels (main/notebook-kernel.ts).
+  NOTEBOOK_START: 'notebook:start',
+  NOTEBOOK_EXEC: 'notebook:exec',
+  NOTEBOOK_INTERRUPT: 'notebook:interrupt',
+  NOTEBOOK_RESTART: 'notebook:restart',
+  NOTEBOOK_STOP: 'notebook:stop',
+  NOTEBOOK_EVENT: 'notebook:event',
   // OSC 7 cwd report from a terminal's own output (#378). Takes the RAW
   // payload: main parses and gates it, so the allow-list sits on the trusted
   // side. Answers the accepted Windows path, or null.

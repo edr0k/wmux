@@ -40,3 +40,15 @@ export function rightClickAction(input: {
 export function normalizeRightClickMode(value: unknown): RightClickMode {
   return (RIGHT_CLICK_MODES as readonly unknown[]).includes(value) ? (value as RightClickMode) : 'copyPaste';
 }
+
+/**
+ * Fork: text under a right-click that reads as a URL or file path. Pasting on
+ * top of a link the lookup missed is never what was meant.
+ */
+export function looksLikeLink(token: string): boolean {
+  const t = token.replace(/^[(\['"`<]+|[)\]'"`>,;:.]+$/g, '');
+  return /^(?:https?|file):\/\//i.test(t)
+    || /^(?:[A-Za-z]:[\\/]|~[\\/]|\.{1,2}[\\/])/.test(t)
+    || /[\\/][^\\/\s]+\.[A-Za-z0-9]{1,10}$/.test(t)
+    || /^[\w.-]+\.(?:py|ipynb|md|ts|tsx|js|json|txt|csv|html|ya?ml)$/i.test(t);
+}

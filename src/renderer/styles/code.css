@@ -218,3 +218,9 @@
 :root[data-ui-theme='light'] .hljs-title, :root[data-ui-theme='light'] .hljs-title.function_ { color: #4078f2; }
 :root[data-ui-theme='light'] .hljs-title.class_, :root[data-ui-theme='light'] .hljs-built_in, :root[data-ui-theme='light'] .hljs-type { color: #c18401; }
 :root[data-ui-theme='light'] .hljs-attr, :root[data-ui-theme='light'] .hljs-variable, :root[data-ui-theme='light'] .hljs-params { color: #e45649; }
+
+/* Fork: CodeMirror host (CodeEditor.tsx). */
+.code-pane__editor { padding: 0; }
+.code-pane__editor .cm-editor { height: 100%; outline: none; }
+.code-pane__editor .cm-scroller,
+.notebook__editor .cm-scroller { font-family: 'Cascadia Mono', 'Consolas', monospace; font-size: 13px; }

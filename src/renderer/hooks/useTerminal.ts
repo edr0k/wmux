@@ -58,7 +58,7 @@ import { touchPanReports, wheelForward, type WheelSource } from '../utils/wheel-
 import { trimTrailingWhitespace } from '../utils/copy-text';
 import { bellAction, normalizeBellStyle } from '../utils/terminal-bell';
 import { playBellSound } from '../notification-sound';
-import { normalizeRightClickMode, rightClickAction } from '../utils/terminal-right-click';
+import { looksLikeLink, normalizeRightClickMode, rightClickAction } from '../utils/terminal-right-click';
 import { handleShiftEnter, isBareCtrlLetter, isShiftEnter } from './terminal-keys';
 import { applyKeyRemap } from '../key-remaps';
 import { bindingFromEvent, bindingsEqual, claimsKeyEvent } from '../utils/shortcut-binding';
@@ -1556,13 +1556,14 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
         const linkPath = known ?? (surfaceId ? await fileLinkAt(ev) : null);
         if (linkPath) return showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
         // Ctrl+right means "link menu": never paste or copy behind the user's back.
+        // Nor paste onto something that reads as a path/URL the lookup missed.
+        if (action === 'paste' && looksLikeLink(tokenAt(ev))) return;
         if (action !== 'passthrough' && !ctrl) runRightClick(action);
       })();
     };
-    // The file link (if any) at a mouse event's cell, via the same provider hover uses.
-    const fileLinkAt = (ev: MouseEvent): Promise<string | null> => {
+    const cellAt = (ev: MouseEvent): { x: number; y: number } | null => {
       const screen = terminalRef.current?.querySelector('.xterm-screen');
-      if (!fileLinkProvider || !screen || !terminal.cols || !terminal.rows) return Promise.resolve(null);
+      if (!screen || !terminal.cols || !terminal.rows) return null;
       // xterm's own hit-test (private, but it is what the Linkifier uses); a
       // cell-size estimate if it ever moves.
       const core = (terminal as any)._core;
@@ -1570,6 +1571,24 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
       const r = screen.getBoundingClientRect();
       const x = own ? own[0] : Math.floor((ev.clientX - r.left) / (r.width / terminal.cols)) + 1;
       const y = (own ? own[1] : Math.floor((ev.clientY - r.top) / (r.height / terminal.rows)) + 1) + terminal.buffer.active.viewportY;
+      return { x, y };
+    };
+    // The whitespace-delimited text under the pointer.
+    const tokenAt = (ev: MouseEvent): string => {
+      const cell = cellAt(ev);
+      const line = cell && terminal.buffer.active.getLine(cell.y - 1)?.translateToString(true);
+      if (!cell || !line) return '';
+      let a = cell.x - 1;
+      let b = cell.x - 1;
+      while (a > 0 && !/\s/.test(line[a - 1])) a--;
+      while (b < line.length && !/\s/.test(line[b])) b++;
+      return line.slice(a, b);
+    };
+    // The file link (if any) at a mouse event's cell, via the same provider hover uses.
+    const fileLinkAt = (ev: MouseEvent): Promise<string | null> => {
+      const cell = cellAt(ev);
+      if (!fileLinkProvider || !cell) return Promise.resolve(null);
+      const { x, y } = cell;
       const before = (a: { x: number; y: number }, b: { x: number; y: number }) => a.y < b.y || (a.y === b.y && a.x <= b.x);
       return new Promise((resolve) => fileLinkProvider.provideLinks(y, (found) => {
         const hit = found?.find((l) => before(l.range.start, { x, y }) && before({ x, y }, l.range.end));

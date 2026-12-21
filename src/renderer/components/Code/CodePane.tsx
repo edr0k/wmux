@@ -11,6 +11,8 @@
 //
 // Three things about the editing path are load-bearing:
 //
+//   • Fork: editing now uses CodeMirror 6 (CodeEditor.tsx) — the user asked for
+//     VS Code-style editing of .py/.ipynb. The original note follows.
 //   • The editor is a plain <textarea>, not CodeMirror or Monaco. The desktop
 //     renderer already loads ~2 MB of JS (index-*.js plus the chunk it shares
 //     with the phone UI) and an editor dependency roughly doubles it, to serve
@@ -42,6 +44,9 @@ import type {
   ExplorerErrorCode, SplitNode, SurfaceId, SurfaceRef,
 } from '../../../shared/types';
 import { highlightLines, languageForFile } from '../../utils/syntax-highlight';
+import { CodeEditor, editorLangForFile } from './CodeEditor';
+import { runPythonFile } from './run-python';
+import { NotebookView } from '../Notebook/NotebookView';
 import '../../styles/code.css';
 
 export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Element | null {
@@ -207,28 +212,32 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
     setSaveError(null);
   }, [filePath]);
 
-  const save = useCallback(async () => {
-    if (draft === null || !relPath || !rootSurfaceId) return;
+  // Fork: `text` lets the notebook view save its own serialization; resolves true on success.
+  const saveText = useCallback(async (text: string): Promise<boolean> => {
+    if (!relPath || !rootSurfaceId) return false;
     setSaving(true);
     setSaveError(null);
     try {
       const res: any = await window.wmux.code.writeFile(
-        rootSurfaceId, relPath, draft, mtimeRef.current,
+        rootSurfaceId, relPath, text, mtimeRef.current,
       );
       setSaving(false);
-      if (!res) { setSaveError('write_failed'); return; }
-      if ('error' in res) { setSaveError(res.code as ExplorerErrorCode); return; }
+      if (!res) { setSaveError('write_failed'); return false; }
+      if ('error' in res) { setSaveError(res.code as ExplorerErrorCode); return false; }
       // The write succeeded, so the buffer IS the file now: adopt the new mtime
       // (or the next save conflicts with this one), and make the saved text the
       // baseline `dirty` compares against.
       mtimeRef.current = res.mtimeMs;
-      commit({ codeContent: draft, markdownDirty: false });
+      commit({ codeContent: text, markdownDirty: false });
       setDraft(null);
+      return true;
     } catch {
       setSaving(false);
       setSaveError('write_failed');
+      return false;
     }
-  }, [draft, relPath, rootSurfaceId, commit]);
+  }, [relPath, rootSurfaceId, commit]);
+  const save = useCallback(async () => { if (draft !== null) await saveText(draft); }, [draft, saveText]);
 
   /** Re-read from disk, discarding the draft. The only exit from a conflict. */
   const reload = useCallback(() => {
@@ -263,6 +272,29 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
   }
   if (content === undefined) return null;
 
+  if (/\.ipynb$/i.test(fileLabel ?? '')) {
+    return (
+      <NotebookView
+        surfaceId={surfaceId}
+        rootSurfaceId={rootSurfaceId}
+        relPath={relPath}
+        filePath={filePath}
+        content={content}
+        saving={saving}
+        saveError={saveError ? t(codeErrorKey(saveError), 'Could not save that file') : null}
+        onDirty={(d) => commit({ markdownDirty: d })}
+        onSave={saveText}
+        onReload={reload}
+      />
+    );
+  }
+
+  const isPython = editorLangForFile(fileLabel) === 'python';
+  const run = async () => {
+    if (dirty && !(await saveText(draft!))) return;
+    runPythonFile(surfaceId, filePath, fileLabel ?? 'python');
+  };
+
   return (
     <div className="code-pane">
       <div className="code-pane__toolbar" title={filePath}>
@@ -294,6 +326,11 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
               {t('code.revert', 'Discard changes')}
             </button>
           </>
+        )}
+        {isPython && (
+          <button className="code-pane__action code-pane__action--primary" title={t('code.run', 'Run (python)')} onClick={() => { void run(); }}>
+            ▶ {t('code.runShort', 'Run')}
+          </button>
         )}
         <button
           className="code-pane__copy"
@@ -331,55 +368,16 @@ export function CodePane({ surfaceId }: { surfaceId: SurfaceId }): React.JSX.Ele
           records having already made once. */}
       <div className="code-pane__body">
         {draft !== null ? (
-          <textarea
+          <CodeEditor
             className="code-pane__editor"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            spellCheck={false}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            // No line-number gutter in edit mode, deliberately. Keeping the
-            // numbers aligned against a textarea means matching its font
-            // metrics, padding, scroll position and soft-wrapping exactly, and
-            // any drift shows up as numbers that point at the wrong lines —
-            // worse than no numbers at all. `wrap="off"` at least keeps one
-            // logical line on one visual row.
-            wrap="off"
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-                // Ctrl+S is a browser "save page" shortcut in Electron too.
-                e.preventDefault();
-                e.stopPropagation();
-                save().catch(() => setSaveError('write_failed'));
-                return;
-              }
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                setDraft(null);
-                setSaveError(null);
-                return;
-              }
-              // Tab indents instead of leaving the field. In a pane whose whole
-              // purpose is editing source, tabbing out is never what was meant
-              // — and the pane is reachable by click and by the tree's own
-              // keyboard navigation, so this does not strand keyboard users.
-              // A MODIFIED Tab is not indentation: Ctrl+Tab / Ctrl+Shift+Tab
-              // cycle tabs (#249), and indenting here as well would type a
-              // literal TAB into the file on the way out of it.
-              if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-                e.preventDefault();
-                const el = e.currentTarget;
-                const { selectionStart: from, selectionEnd: to, value } = el;
-                const next = value.slice(0, from) + '\t' + value.slice(to);
-                setDraft(next);
-                // React re-renders from state, which resets the caret to the
-                // end; put it back after the commit or every Tab jumps the
-                // cursor to the bottom of the file.
-                requestAnimationFrame(() => {
-                  el.selectionStart = el.selectionEnd = from + 1;
-                });
-              }
+            onChange={setDraft}
+            lang={editorLangForFile(fileLabel)}
+            autoFocus
+            keys={{
+              // Ctrl+S is a browser "save page" shortcut in Electron too.
+              'Mod-s': () => { save().catch(() => setSaveError('write_failed')); return true; },
+              Escape: () => { if (dirty) return false; setDraft(null); setSaveError(null); return true; },
             }}
           />
         ) : (

@@ -1,0 +1,45 @@
+/* Fork: notebook view (Notebook/NotebookView.tsx). */
+.notebook__body { padding: 8px 12px 40px; overflow: auto; }
+.notebook__kernel { flex: 0 0 auto; font-size: 11px; color: var(--ui-text-muted); }
+.notebook__kernel--busy, .notebook__kernel--starting { color: var(--ui-accent); }
+.notebook__kernel--error { color: #f85149; }
+
+.notebook__cell {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 4px 4px 4px 0;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+}
+.notebook__cell--selected { border-left-color: var(--ui-accent); background: rgba(var(--ui-overlay-rgb), 0.03); }
+.notebook__gutter { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 4px; }
+.notebook__run {
+  background: transparent; border: none; color: var(--ui-text-muted); cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 3px;
+}
+.notebook__run:hover { color: var(--ui-accent); background: rgba(var(--ui-overlay-rgb), 0.1); }
+.notebook__count { font: 11px 'Cascadia Mono', Consolas, monospace; color: var(--ui-text-muted); }
+.notebook__main { flex: 1 1 auto; min-width: 0; }
+.notebook__editor {
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  background: var(--ui-bg-1);
+}
+.notebook__md { padding: 4px 8px; min-height: 1.5em; cursor: text; }
+.notebook__outputs { padding: 6px 4px 2px; overflow-x: auto; }
+.notebook__out {
+  margin: 0 0 4px; white-space: pre-wrap; word-break: break-word;
+  font: 12px/1.4 'Cascadia Mono', Consolas, monospace; color: var(--ui-text-primary);
+}
+.notebook__out--stderr { background: rgba(248, 81, 73, 0.08); }
+.notebook__out--error { color: #f85149; }
+.notebook__img { max-width: 100%; background: #fff; border-radius: 2px; }
+.notebook__html { width: 100%; border: 0; min-height: 20px; display: block; }
+.notebook__cell-tools { position: absolute; top: 2px; right: 6px; display: flex; gap: 2px; }
+.notebook__cell-tools button {
+  background: var(--ui-bg-3); border: 1px solid var(--ui-border); color: var(--ui-text-secondary);
+  font-size: 11px; padding: 1px 6px; border-radius: 3px; cursor: pointer;
+}
+.notebook__cell-tools button:hover { color: var(--ui-text-primary); }
+.notebook__add { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }

@@ -58,8 +58,8 @@ const MARKDOWN_EXT = new Set(['.md', '.markdown', '.mdx', '.txt', '.text', '.rst
 function targetTypeFor(fileName: string): 'markdown' | 'code' {
   const dot = fileName.lastIndexOf('.');
   const ext = dot > 0 ? fileName.slice(dot).toLowerCase() : '';
-  // Fork: notebooks open as a rendered markdown view (utils/notebook.ts).
-  return MARKDOWN_EXT.has(ext) || ext === '.ipynb' ? 'markdown' : 'code';
+  // Fork: notebooks open in the code pane's editable notebook view (Notebook/).
+  return MARKDOWN_EXT.has(ext) ? 'markdown' : 'code';
 }
 
 /**
@@ -304,7 +304,7 @@ async function readForType(
   targetType: 'markdown' | 'code',
   opts: { surfaceId?: SurfaceId; relPath?: string },
 ): Promise<{ content: string; filePath: string; mtimeMs?: number } | { failure: PreviewOpenFailure }> {
-  const notebook = isNotebook(opts.relPath);
+  const notebook = targetType === 'markdown' && isNotebook(opts.relPath);
   const read = targetType === 'code' || notebook
     ? await window.wmux.code.readFile(opts.surfaceId!, opts.relPath!)
     : await window.wmux.explorer.readMarkdown(opts.surfaceId!, opts.relPath!);

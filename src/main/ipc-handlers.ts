@@ -97,6 +97,7 @@ import {
   MD_DIALOG_EXTENSIONS,
 } from './markdown-file';
 import { grantFilePath, isFilePathGranted } from './file-grants';
+import { startKernel, execCell, interruptKernel, restartKernel, stopKernel, stopAllKernels } from './notebook-kernel';
 import { readMarkdownImage } from './markdown-image';
 import { getAwakeManager, isKeepAwakeMode } from './awake-manager';
 import { getAppLock } from './app-lock';
@@ -1935,6 +1936,34 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
     const target = await resolveFileLinkFor(event, surfaceId, text);
     if (!('error' in target)) shell.showItemInFolder(target.absPath);
   });
+
+  // Fork: notebook kernels. Started only for a notebook opened into a pane of
+  // THIS window (the write grant), in its folder; local panes only.
+  const kernelKey = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent, id: unknown) =>
+    `${event.sender.id}:${String(id)}`;
+  ipcMain.handle(
+    IPC_CHANNELS.NOTEBOOK_START,
+    async (event, notebookId: unknown, surfaceId: unknown, relPath: unknown) => {
+      if (typeof notebookId !== 'string') return { error: 'bad id', code: 'invalid_path' };
+      if (await remoteTargetFor(surfaceId, event.sender)) return { error: 'remote pane', code: 'remote' };
+      const resolved = await resolveExplorerPath(surfaceId, relPath, event.sender, 'file');
+      if ('error' in resolved) return resolved;
+      if (!isFilePathGranted(event.sender.id, resolved.abs)) {
+        return { error: 'This file was not opened in a pane in this window', code: 'not_granted' };
+      }
+      const sender = event.sender;
+      startKernel(kernelKey(event, notebookId), path.dirname(resolved.abs), sender, (e) => {
+        if (!sender.isDestroyed()) sender.send(IPC_CHANNELS.NOTEBOOK_EVENT, notebookId, e);
+      });
+      return { ok: true };
+    },
+  );
+  ipcMain.handle(IPC_CHANNELS.NOTEBOOK_EXEC, (event, id: unknown, cellId: unknown, code: unknown) =>
+    typeof cellId === 'string' && typeof code === 'string' && execCell(kernelKey(event, id), cellId, code));
+  ipcMain.handle(IPC_CHANNELS.NOTEBOOK_INTERRUPT, (event, id: unknown) => interruptKernel(kernelKey(event, id)));
+  ipcMain.handle(IPC_CHANNELS.NOTEBOOK_RESTART, (event, id: unknown) => restartKernel(kernelKey(event, id)));
+  ipcMain.handle(IPC_CHANNELS.NOTEBOOK_STOP, (event, id: unknown) => { stopKernel(kernelKey(event, id)); });
+  app.on('before-quit', stopAllKernels);
 
   // Git worktree workspaces (#366). Removal takes a PATH and a mode, nothing
   // else: main reads the repository and branch from its own registry, so the
