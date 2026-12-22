@@ -2,6 +2,7 @@ import { useStore } from '../store';
 import { findSurfaceOwner } from '../store/split-utils';
 import { openInPreviewTab } from '../components/Explorer/open-preview';
 import { openInWmuxBrowser } from './open-in-browser';
+import { LOCAL_CODE_EXT } from '../../shared/local-code-ext';
 import type { SurfaceId, TerminalFileLinkResult } from '../../shared/types';
 
 export async function resolveTerminalFileLink(surfaceId: SurfaceId, path: string): Promise<TerminalFileLinkResult> {
@@ -32,6 +33,15 @@ export async function openTerminalFileLink(surfaceId: SurfaceId, path: string): 
   const target = await resolveTerminalFileLink(surfaceId, path);
   if ('error' in target) return;
   if (target.kind === 'local') {
+    // Code and notebooks outside the folder still open in the editor; main
+    // accepts the absolute path for these extensions (shared/local-code-ext.ts).
+    const owner = findSurfaceOwner(useStore.getState().workspaces, surfaceId);
+    if (owner && LOCAL_CODE_EXT.test(target.absPath)) {
+      await openInPreviewTab(owner.workspaceId, owner.paneId, target.absPath, target.name, {
+        keep: false, surfaceId, relPath: target.absPath,
+      });
+      return;
+    }
     if (target.viewable) openFileInWmuxBrowser(target.absPath);
     else await window.wmux?.explorer?.terminalLinkReveal?.(surfaceId, path);
     return;

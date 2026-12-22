@@ -97,6 +97,7 @@ import {
   MD_DIALOG_EXTENSIONS,
 } from './markdown-file';
 import { grantFilePath, isFilePathGranted } from './file-grants';
+import { LOCAL_CODE_EXT } from '../shared/local-code-ext';
 import { startKernel, execCell, interruptKernel, restartKernel, stopKernel, stopAllKernels } from './notebook-kernel';
 import { readMarkdownImage } from './markdown-image';
 import { getAwakeManager, isKeepAwakeMode } from './awake-manager';
@@ -1729,7 +1730,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
         () => remoteTargetFor(surfaceId, event.sender),
         (target) => readRemoteFile(remoteFileDeps(event.sender.id), target, relPath, false),
         async () => {
-          const resolved = await resolveExplorerPath(surfaceId, relPath, event.sender, 'file');
+          const resolved = await resolveCodeFile(event, surfaceId, relPath);
           if ('error' in resolved) return resolved;
           const read = readCodeFile(resolved.abs);
           if (!('error' in read)) grantFilePath(event.sender.id, read.filePath);
@@ -1757,7 +1758,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
         () => remoteTargetFor(surfaceId, event.sender),
         (target) => saveGrantedRemoteFile(remoteFileDeps(event.sender.id), target, relPath, content, expected),
         async () => {
-          const resolved = await resolveExplorerPath(surfaceId, relPath, event.sender, 'file');
+          const resolved = await resolveCodeFile(event, surfaceId, relPath);
           if ('error' in resolved) return resolved;
           if (!isFilePathGranted(event.sender.id, resolved.abs)) {
             return { error: 'This file was not opened in a pane in this window', code: 'not_granted' };
@@ -1884,6 +1885,18 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
     },
   );
 
+  // Fork: the jailed path, or — for an absolute path outside the pane's folder
+  // that a terminal link resolves to an existing local file — that file, if its
+  // extension is on the allow-list (shared/local-code-ext.ts).
+  const resolveCodeFile = async (
+    event: Electron.IpcMainInvokeEvent, surfaceId: unknown, relPath: unknown,
+  ): Promise<{ abs: string } | ExplorerListError> => {
+    const resolved = await resolveExplorerPath(surfaceId, relPath, event.sender, 'file');
+    if (!('error' in resolved) || typeof relPath !== 'string' || !path.isAbsolute(relPath)) return resolved;
+    if (!LOCAL_CODE_EXT.test(relPath)) return resolved;
+    const target = await resolveFileLinkFor(event, surfaceId, relPath);
+    return !('error' in target) && target.kind === 'local' ? { abs: target.absPath } : resolved;
+  };
   const resolveFileLinkFor = async (event: Electron.IpcMainInvokeEvent, surfaceId: unknown, text: unknown): Promise<TerminalFileLinkResult> => {
       // explorerRootFor answers `no_root` BEFORE it asks about ssh, and a
       // managed `wmux ssh` pane never reports a cwd — so a pane with no root
@@ -1946,7 +1959,7 @@ export function registerIpcHandlers(windowManager: WindowManager, cdpProxyInstan
     async (event, notebookId: unknown, surfaceId: unknown, relPath: unknown) => {
       if (typeof notebookId !== 'string') return { error: 'bad id', code: 'invalid_path' };
       if (await remoteTargetFor(surfaceId, event.sender)) return { error: 'remote pane', code: 'remote' };
-      const resolved = await resolveExplorerPath(surfaceId, relPath, event.sender, 'file');
+      const resolved = await resolveCodeFile(event, surfaceId, relPath);
       if ('error' in resolved) return resolved;
       if (!isFilePathGranted(event.sender.id, resolved.abs)) {
         return { error: 'This file was not opened in a pane in this window', code: 'not_granted' };

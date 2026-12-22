@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { dictationDelivery } from '../utils/dictation-delivery';
-import { Terminal, ITheme, type ILinkProvider } from '@xterm/xterm';
+import { Terminal, ITheme, type ILink, type ILinkProvider } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { SearchAddon } from '@xterm/addon-search';
@@ -261,16 +261,44 @@ function registerFileLinks(
   terminal: Terminal,
   surfaceId: SurfaceId | undefined,
   handlers: Parameters<typeof createFileLinkProvider>[2],
-): ILinkProvider | undefined {
+): FileLinkProvider | undefined {
   if (!surfaceId) return undefined;
   const provider = createFileLinkProvider(
     terminal,
     (path) => terminalFileLinkExists(surfaceId, path),
     handlers,
   );
-  terminal.registerLinkProvider(provider);
-  return provider;
+  // Fork: what hover found, per line, so a press can be answered synchronously
+  // (before xterm reports it to a mouse-tracking app like Claude Code). Keyed
+  // with the surrounding text: a redraw that changes the line drops the entry.
+  const cache = new Map<number, { sig: string; links: ILink[] }>();
+  const sig = (y: number) => {
+    let out = '';
+    for (let i = y - 3; i <= y + 1; i++) out += (terminal.buffer.active.getLine(i)?.translateToString(true) ?? '') + '\n';
+    return out;
+  };
+  const before = (a: { x: number; y: number }, b: { x: number; y: number }) => a.y < b.y || (a.y === b.y && a.x <= b.x);
+  const wrapped: FileLinkProvider = {
+    provideLinks(y, callback) {
+      provider.provideLinks(y, (found) => {
+        cache.delete(y);
+        cache.set(y, { sig: sig(y), links: found ?? [] });
+        if (cache.size > 300) cache.delete(cache.keys().next().value as number);
+        callback(found);
+      });
+    },
+    cachedPathAt(x, y) {
+      const entry = cache.get(y);
+      if (!entry || entry.sig !== sig(y)) return null;
+      const hit = entry.links.find((l) => before(l.range.start, { x, y }) && before({ x, y }, l.range.end));
+      return hit ? filePathFromLinkUri(hit.text) : null;
+    },
+  };
+  terminal.registerLinkProvider(wrapped);
+  return wrapped;
 }
+
+type FileLinkProvider = ILinkProvider & { cachedPathAt(x: number, y: number): string | null };
 
 /** Buffer switches and resizes for `wmux read-screen --events`; none without a surface. */
 function trackScreenEventsFor(surfaceId: string | undefined, terminal: Terminal) {
@@ -1481,13 +1509,44 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
     // the pane. The pane's click-to-focus listens for `click`, which stopping
     // these does not cancel; the focus xterm's mousedown would have given the
     // terminal is given here instead.
+    // Fork: a plain left/right press on a file link hover already found is
+    // ours, even when the app tracks the mouse — Claude Code would otherwise get
+    // the press (and paste on a right one). Shift keeps xterm's selection.
+    let pressedLink: { path: string; button: number } | null = null;
+    let rightPressed: { path: string; at: number } | null = null;
     const onLinkMouseDown = (ev: MouseEvent) => {
+      if ((ev.button === 0 || ev.button === 2) && !ev.shiftKey && !ev.altKey && fileLinkProvider) {
+        const cell = cellAt(ev);
+        const path = cell ? fileLinkProvider.cachedPathAt(cell.x, cell.y) : null;
+        if (path) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          terminal.focus();
+          pressedLink = { path, button: ev.button };
+          return;
+        }
+      }
       if (!links.claimMouseDown(ev)) return;
       ev.preventDefault();
       ev.stopPropagation();
       terminal.focus();
     };
     const onLinkMouseUp = (ev: MouseEvent) => {
+      if (pressedLink && ev.button === pressedLink.button) {
+        const pressed = pressedLink;
+        pressedLink = null;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (pressed.button === 2) {
+          rightPressed = { path: pressed.path, at: Date.now() };
+          return;
+        }
+        const cell = cellAt(ev);
+        if (linkSurfaceId && cell && fileLinkProvider?.cachedPathAt(cell.x, cell.y) === pressed.path) {
+          void openTerminalFileLink(linkSurfaceId, pressed.path);
+        }
+        return;
+      }
       if (!links.claimMouseUp(ev)) return;
       ev.preventDefault();
       ev.stopPropagation();
@@ -1548,10 +1607,12 @@ export function useTerminal({ surfaceId, shell, cwd, visible = true, focused = t
       // (Claude Code) makes xterm drop its hovered link every frame. Ctrl+right
       // reaches the menu even where the app owns the right button.
       const ctrl = ev.ctrlKey || ev.metaKey;
-      if (action === 'passthrough' && !ctrl) return;
+      const pressed = rightPressed && Date.now() - rightPressed.at < 1000 ? rightPressed.path : null;
+      rightPressed = null;
+      if (action === 'passthrough' && !ctrl && !pressed) return;
       ev.preventDefault();
       ev.stopPropagation();
-      const known = surfaceId ? links.takeRightClickedFilePath() : null;
+      const known = pressed ?? (surfaceId ? links.takeRightClickedFilePath() : null);
       void (async () => {
         const linkPath = known ?? (surfaceId ? await fileLinkAt(ev) : null);
         if (linkPath) return showTerminalFileLinkMenu(surfaceId as SurfaceId, linkPath);
