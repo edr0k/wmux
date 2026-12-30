@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT } from '../../i18n';
+import { fitToViewport } from './fit-viewport';
 
 export interface LoginChoice {
   key: string;
@@ -42,7 +43,7 @@ export default function LoginSubmenu({ choices, onCreate, onDone }: {
     >
       {t('sidebar.login')}: {current?.label ?? '—'} ▶
       {open && (
-        <div className="ctx-menu__submenu">
+        <div className="ctx-menu__submenu" ref={fitToViewport}>
           {choices.map((c) => (
             <div
               key={c.key}

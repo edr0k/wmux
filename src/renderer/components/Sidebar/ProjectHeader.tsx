@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { useT } from '../../i18n';
 import LoginSubmenu, { type LoginChoice } from './LoginSubmenu';
+import { fitToViewport } from './fit-viewport';
 
 interface ProjectHeaderProps {
   /** null = the "No project" section. */
@@ -47,6 +48,7 @@ export default function ProjectHeader({
   const [editing, setEditing] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => fitToViewport(menuRef.current), [menu]);
   const label = project ?? t('sidebar.ungrouped');
 
   useEffect(() => {

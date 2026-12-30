@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import ReactDOM from 'react-dom';
 import { WorkspaceInfo, WorkspaceId } from '../../../shared/types';
 import { useT } from '../../i18n';
 import type { TranslationKey } from '../../i18n';
 import { useWorkspaceLabel } from '../SplitPane/use-osc-title';
 import LoginSubmenu, { type LoginChoice } from './LoginSubmenu';
+import { fitToViewport } from './fit-viewport';
 
 interface WorkspaceContextMenuProps {
   x: number;
@@ -80,6 +81,7 @@ export default function WorkspaceContextMenu({
 }: WorkspaceContextMenuProps) {
   const t = useT();
   const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => fitToViewport(menuRef.current), []);
   const [renaming, setRenaming] = useState(false);
   // Starts from what the sidebar shows; see WorkspaceRow for why an untouched
   // field must not count as a rename.
@@ -226,7 +228,7 @@ export default function WorkspaceContextMenu({
       >
         {t('ctx.color')} ▶
         {showColorSubmenu && (
-          <div className="ctx-menu__submenu">
+          <div className="ctx-menu__submenu" ref={fitToViewport}>
             <div
               className="ctx-menu__color-item ctx-menu__color-item--clear"
               onClick={() => { onSetColor(workspaceId, null); onClose(); }}
@@ -262,7 +264,7 @@ export default function WorkspaceContextMenu({
       >
         {t('ctx.status')} ▶
         {showStatusSubmenu && (
-          <div className="ctx-menu__submenu">
+          <div className="ctx-menu__submenu" ref={fitToViewport}>
             {statusChoice(t('ctx.statusAuto'), null)}
             {statusChoice(t('ctx.statusRunning'), 'running')}
             {statusChoice(t('ctx.statusIdle'), 'idle')}
@@ -280,7 +282,7 @@ export default function WorkspaceContextMenu({
       >
         {t('ctx.project')} ▶
         {showProjectSubmenu && (
-          <div className="ctx-menu__submenu">
+          <div className="ctx-menu__submenu" ref={fitToViewport}>
             {projects.map((p) => (
               <div
                 key={p}
